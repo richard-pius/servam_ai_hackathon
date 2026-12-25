@@ -1,0 +1,370 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  EvaluateResponse,
+  formatINR,
+  getLanguageBcp47,
+  PRISM_CATEGORIES,
+  PrismCategory,
+  TTS_MAX_CHARS,
+} from "@/lib/types";
+
+interface ResultsCardProps {
+  result: EvaluateResponse | null;
+  isLoading: boolean;
+  error: string | null;
+  alreadySaved: boolean;
+  onWalkAway: (result: EvaluateResponse) => void;
+}
+
+const CATEGORY_STYLES: Record<PrismCategory, { bar: string; text: string }> = {
+  "Genuine Need": { bar: "bg-emerald-500", text: "text-emerald-700" },
+  "Late-Night Craving": { bar: "bg-amber-500", text: "text-amber-700" },
+  "Pure FOMO": { bar: "bg-rose-500", text: "text-rose-700" },
+  "Budget Safe": { bar: "bg-sky-500", text: "text-sky-700" },
+};
+
+const LOADING_STEPS = [
+  "Parsing cart details...",
+  "Translating your pitch...",
+  "Scoring probabilities with Sarvam Prism...",
+  "Writing 2-sentence verdict...",
+];
+
+export function ResultsCard({
+  result,
+  isLoading,
+  error,
+  alreadySaved,
+  onWalkAway,
+}: ResultsCardProps) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [audioNote, setAudioNote] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setStepIndex(0);
+      return;
+    }
+    const id = setInterval(() => {
+      setStepIndex((prev) => (prev + 1) % LOADING_STEPS.length);
+    }, 380);
+    return () => clearInterval(id);
+  }, [isLoading]);
+
+  const stopPlayback = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  };
+
+  useEffect(() => {
+    stopPlayback();
+    setAudioNote(null);
+    return () => stopPlayback();
+  }, [result]);
+
+  const handlePlayAudio = () => {
+    if (!result) return;
+    if (isSpeaking) {
+      stopPlayback();
+      return;
+    }
+
+    setAudioNote(null);
+
+    if (result.audioBase64) {
+      const audio = new Audio(`data:audio/wav;base64,${result.audioBase64}`);
+      audioRef.current = audio;
+      setIsSpeaking(true);
+      audio.onended = () => setIsSpeaking(false);
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        setAudioNote("Could not play returned audio clip.");
+      };
+      audio.play().catch(() => {
+        setIsSpeaking(false);
+        setAudioNote("Browser blocked autoplay. Click play again.");
+      });
+      return;
+    }
+
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setAudioNote("Speech synthesis isn't available in this browser.");
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(result.verdict);
+    utterance.lang = getLanguageBcp47(result.language);
+    utterance.rate = 1.02;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      setAudioNote("No matching system voice found for this language.");
+    };
+
+    window.speechSynthesis.cancel();
+    setIsSpeaking(true);
+    setAudioNote("Mock preview using browser voice (Bulbul v4 Flash in Phase 2).");
+    window.speechSynthesis.speak(utterance);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[380px] flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white p-6 text-center shadow-sm">
+        <div className="mb-4 h-10 w-10 animate-spin rounded-full border-3 border-zinc-200 border-t-zinc-900" />
+        <p className="text-sm font-semibold text-zinc-900">
+          Checking your impulse level…
+        </p>
+        <p className="mt-1 text-xs text-zinc-500">{LOADING_STEPS[stepIndex]}</p>
+        <div className="mt-6 w-full max-w-xs space-y-2.5">
+          {[80, 55, 68, 42].map((w, i) => (
+            <div key={i} className="h-2.5 overflow-hidden rounded-full bg-zinc-100">
+              <div
+                className="h-full animate-pulse rounded-full bg-zinc-200"
+                style={{ width: `${w}%` }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/70 p-6 text-center">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-700">
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" />
+          </svg>
+        </div>
+        <p className="text-sm font-semibold text-rose-900">Couldn&apos;t evaluate cart</p>
+        <p className="mt-1 max-w-sm text-xs text-rose-700">{error}</p>
+      </div>
+    );
+  }
+
+  if (!result) {
+    return (
+      <div className="flex min-h-[380px] flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white/70 p-8 text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+          <svg
+            className="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-zinc-900">
+          Ready to bounce your next impulse buy
+        </h3>
+        <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-zinc-500">
+          Upload a cart screenshot or hit{" "}
+          <span className="font-semibold text-zinc-700">
+            Try Sample Swiggy/Amazon Cart
+          </span>{" "}
+          to see calibrated Sarvam Prism scores and a witty 2-sentence verdict.
+        </p>
+      </div>
+    );
+  }
+
+  const scoreTone =
+    result.impulseScore >= 4
+      ? "bg-rose-100 text-rose-800 ring-rose-200"
+      : result.impulseScore === 3
+        ? "bg-amber-100 text-amber-800 ring-amber-200"
+        : "bg-emerald-100 text-emerald-800 ring-emerald-200";
+
+  return (
+    <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm">
+      {/* Header: Extracted item & price */}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4">
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
+              {result.mode === "mock" ? "Mock Verdict" : "Live Sarvam"}
+            </span>
+            <span className="text-[11px] text-zinc-400 capitalize">
+              Source: {result.source}
+            </span>
+          </div>
+          <h3 className="text-base font-bold leading-snug text-zinc-900">
+            {result.extractedItem}
+          </h3>
+          <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-zinc-900">
+            {formatINR(result.extractedPrice)}
+          </p>
+        </div>
+
+        <div
+          className={`shrink-0 rounded-xl px-3 py-2 text-center ring-1 ${scoreTone}`}
+        >
+          <p className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
+            Impulse
+          </p>
+          <p className="text-lg font-extrabold leading-tight">
+            {result.impulseScore} / 5
+          </p>
+        </div>
+      </div>
+
+      {/* 4 Sarvam Prism Probability Bars */}
+      <div className="py-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            Sarvam Prism Probabilities
+          </h4>
+          <span className="text-xs font-medium text-zinc-700">
+            Top: {result.topCategory}
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {PRISM_CATEGORIES.map((category) => {
+            const pct = result.probabilities[category] ?? 0;
+            const styles = CATEGORY_STYLES[category];
+            const isTop = category === result.topCategory;
+            return (
+              <div key={category}>
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <span
+                    className={
+                      isTop
+                        ? `font-semibold ${styles.text}`
+                        : "font-medium text-zinc-700"
+                    }
+                  >
+                    {category}
+                  </span>
+                  <span className="tabular-nums font-semibold text-zinc-900">
+                    {pct}%
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ease-out ${styles.bar}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 2-Sentence Verdict */}
+      <div className="rounded-xl bg-amber-50/80 p-4 ring-1 ring-amber-200/70">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">
+            {result.persona === "parent" ? "Strict Desi Parent" : "Practical Friend"} says
+          </span>
+          <span className="tabular-nums text-[10px] font-medium text-amber-700/80">
+            {result.verdict.length} / {TTS_MAX_CHARS} chars
+          </span>
+        </div>
+        <p className="text-sm font-medium leading-relaxed text-zinc-900">
+          &ldquo;{result.verdict}&rdquo;
+        </p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handlePlayAudio}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              isSpeaking
+                ? "bg-amber-700 text-white"
+                : "bg-zinc-900 text-white hover:bg-zinc-800"
+            }`}
+          >
+            {isSpeaking ? (
+              <>
+                <span className="h-2 w-2 rounded-xs bg-white" />
+                Stop Audio
+              </>
+            ) : (
+              <>
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+                Play Verdict Audio
+              </>
+            )}
+          </button>
+          {audioNote && (
+            <span className="text-[11px] text-amber-800/80">{audioNote}</span>
+          )}
+        </div>
+      </div>
+
+      {/* Saved Vault Action */}
+      <button
+        type="button"
+        disabled={alreadySaved}
+        onClick={() => onWalkAway(result)}
+        className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+          alreadySaved
+            ? "cursor-default bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+            : "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
+        }`}
+      >
+        <svg
+          className="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        {alreadySaved
+          ? `Added ${formatINR(result.extractedPrice)} to Saved Vault`
+          : `I Walked Away (+${formatINR(result.extractedPrice)} to Saved Vault)`}
+      </button>
+
+      {/* Pitch echo */}
+      <p className="mt-3 text-[11px] text-zinc-400">
+        Pitch analyzed: &ldquo;{result.transcriptEn}&rdquo;
+      </p>
+    </div>
+  );
+}
