@@ -26,10 +26,10 @@ const CATEGORY_STYLES: Record<PrismCategory, { bar: string; text: string }> = {
 };
 
 const LOADING_STEPS = [
-  "Parsing cart details...",
-  "Translating your pitch...",
-  "Scoring probabilities with Sarvam Prism...",
-  "Writing 2-sentence verdict...",
+  "Reading cart...",
+  "Listening to pitch...",
+  "Scoring with Prism...",
+  "Generating voice verdict...",
 ];
 
 export function ResultsCard({
@@ -50,8 +50,10 @@ export function ResultsCard({
       return;
     }
     const id = setInterval(() => {
-      setStepIndex((prev) => (prev + 1) % LOADING_STEPS.length);
-    }, 380);
+      setStepIndex((prev) =>
+        prev < LOADING_STEPS.length - 1 ? prev + 1 : prev
+      );
+    }, 900);
     return () => clearInterval(id);
   }, [isLoading]);
 
@@ -83,7 +85,8 @@ export function ResultsCard({
     setAudioNote(null);
 
     if (result.audioBase64) {
-      const audio = new Audio(`data:audio/wav;base64,${result.audioBase64}`);
+      const mimeType = result.audioMimeType || "audio/wav";
+      const audio = new Audio(`data:${mimeType};base64,${result.audioBase64}`);
       audioRef.current = audio;
       setIsSpeaking(true);
       audio.onended = () => setIsSpeaking(false);
@@ -114,28 +117,52 @@ export function ResultsCard({
 
     window.speechSynthesis.cancel();
     setIsSpeaking(true);
-    setAudioNote("Mock preview using browser voice (Bulbul v4 Flash in Phase 2).");
+    setAudioNote(
+      result.mode === "live"
+        ? "Using browser voice fallback (Bulbul TTS unavailable)."
+        : "Mock preview using browser voice."
+    );
     window.speechSynthesis.speak(utterance);
   };
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[380px] flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white p-6 text-center shadow-sm">
+      <div className="flex min-h-[380px] flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-sm">
         <div className="mb-4 h-10 w-10 animate-spin rounded-full border-3 border-zinc-200 border-t-zinc-900" />
         <p className="text-sm font-semibold text-zinc-900">
           Checking your impulse level…
         </p>
-        <p className="mt-1 text-xs text-zinc-500">{LOADING_STEPS[stepIndex]}</p>
-        <div className="mt-6 w-full max-w-xs space-y-2.5">
-          {[80, 55, 68, 42].map((w, i) => (
-            <div key={i} className="h-2.5 overflow-hidden rounded-full bg-zinc-100">
-              <div
-                className="h-full animate-pulse rounded-full bg-zinc-200"
-                style={{ width: `${w}%` }}
-              />
-            </div>
-          ))}
-        </div>
+        <ol className="mt-5 w-full max-w-xs space-y-2.5 text-left">
+          {LOADING_STEPS.map((label, idx) => {
+            const done = idx < stepIndex;
+            const active = idx === stepIndex;
+            return (
+              <li
+                key={label}
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors ${
+                  active
+                    ? "bg-amber-50 font-semibold text-amber-900 ring-1 ring-amber-200/80"
+                    : done
+                      ? "bg-emerald-50/70 font-medium text-emerald-800"
+                      : "text-zinc-400"
+                }`}
+              >
+                <span
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                    active
+                      ? "animate-pulse bg-amber-500 text-white"
+                      : done
+                        ? "bg-emerald-600 text-white"
+                        : "bg-zinc-200 text-zinc-500"
+                  }`}
+                >
+                  {done ? "✓" : idx + 1}
+                </span>
+                <span>{label}</span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     );
   }
@@ -202,8 +229,10 @@ export function ResultsCard({
         ? "bg-amber-100 text-amber-800 ring-amber-200"
         : "bg-emerald-100 text-emerald-800 ring-emerald-200";
 
+  const hasValidPrice = result.extractedPrice > 0;
+
   return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
       {/* Header: Extracted item & price */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4">
         <div className="min-w-0 flex-1">
@@ -218,9 +247,15 @@ export function ResultsCard({
           <h3 className="text-base font-bold leading-snug text-zinc-900">
             {result.extractedItem}
           </h3>
-          <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-zinc-900">
-            {formatINR(result.extractedPrice)}
-          </p>
+          {hasValidPrice ? (
+            <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-zinc-900">
+              {formatINR(result.extractedPrice)}
+            </p>
+          ) : (
+            <p className="mt-1 inline-flex items-center rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80">
+              Price not detected
+            </p>
+          )}
         </div>
 
         <div
@@ -234,6 +269,15 @@ export function ResultsCard({
           </p>
         </div>
       </div>
+
+      {/* Non-fatal pipeline warnings */}
+      {result.warnings && result.warnings.length > 0 && (
+        <div className="mt-4 mb-1 space-y-1 rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+          {result.warnings.map((warning, idx) => (
+            <p key={idx}>Note: {warning}</p>
+          ))}
+        </div>
+      )}
 
       {/* 4 Sarvam Prism Probability Bars */}
       <div className="py-4">
@@ -336,29 +380,35 @@ export function ResultsCard({
       {/* Saved Vault Action */}
       <button
         type="button"
-        disabled={alreadySaved}
+        disabled={alreadySaved || !hasValidPrice}
         onClick={() => onWalkAway(result)}
         className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
           alreadySaved
             ? "cursor-default bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-            : "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
+            : !hasValidPrice
+              ? "cursor-not-allowed bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200"
+              : "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
         }`}
       >
-        <svg
-          className="h-4 w-4"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-        {alreadySaved
-          ? `Added ${formatINR(result.extractedPrice)} to Saved Vault`
-          : `I Walked Away (+${formatINR(result.extractedPrice)} to Saved Vault)`}
+        {hasValidPrice && (
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        )}
+        {!hasValidPrice
+          ? "Enter price manually to add to Saved Vault"
+          : alreadySaved
+            ? `Added ${formatINR(result.extractedPrice)} to Saved Vault`
+            : `I Walked Away (+${formatINR(result.extractedPrice)} to Saved Vault)`}
       </button>
 
       {/* Pitch echo */}

@@ -98,8 +98,9 @@ export function VoiceRecorder({
       };
 
       recorder.onstop = () => {
-        const blobType = recorder.mimeType || "audio/webm";
-        const recordedBlob = new Blob(chunksRef.current, { type: blobType });
+        const rawType = recorder.mimeType || "audio/webm";
+        const cleanType = rawType.split(";")[0].trim().toLowerCase() || "audio/webm";
+        const recordedBlob = new Blob(chunksRef.current, { type: cleanType });
         if (recordedBlob.size > 0) {
           onAudioChange(recordedBlob);
         }

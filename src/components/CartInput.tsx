@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { compressScreenshot } from "@/lib/compressImage";
+
+const MAX_PDF_WARNING_BYTES = 3.5 * 1024 * 1024;
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 interface CartInputProps {
   screenshot: File | null;
@@ -23,6 +31,8 @@ export function CartInput({
 }: CartInputProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [sizeNote, setSizeNote] = useState<string | null>(null);
 
   const previewUrl = useMemo(() => {
     if (!screenshot || !screenshot.type.startsWith("image/")) return null;
@@ -35,14 +45,39 @@ export function CartInput({
     };
   }, [previewUrl]);
 
-  const handleFile = (file: File | undefined | null) => {
+  useEffect(() => {
+    if (!screenshot) setSizeNote(null);
+  }, [screenshot]);
+
+  const handleFile = async (file: File | undefined | null) => {
     if (!file) return;
     const isAllowed =
       file.type === "image/png" ||
       file.type === "image/jpeg" ||
       file.type === "application/pdf";
     if (!isAllowed) return;
-    onScreenshotChange(file);
+
+    setSizeNote(null);
+    if (file.type === "application/pdf") {
+      if (file.size > MAX_PDF_WARNING_BYTES) {
+        setSizeNote("PDF is over 3.5 MB — consider uploading a smaller screenshot.");
+      }
+      onScreenshotChange(file);
+      return;
+    }
+
+    setIsCompressing(true);
+    try {
+      const compressed = await compressScreenshot(file);
+      onScreenshotChange(compressed.file);
+      if (compressed.wasCompressed) {
+        setSizeNote(
+          `Optimized ${formatBytes(compressed.originalBytes)} → ${formatBytes(compressed.compressedBytes)}`
+        );
+      }
+    } finally {
+      setIsCompressing(false);
+    }
   };
 
   return (
@@ -84,7 +119,12 @@ export function CartInput({
           id="cart-screenshot-input"
         />
 
-        {screenshot ? (
+        {isCompressing ? (
+          <div className="flex items-center justify-center gap-2.5 p-5 text-xs font-medium text-zinc-600">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+            <span>Compressing screenshot for faster upload…</span>
+          </div>
+        ) : screenshot ? (
           <div className="flex items-center gap-3 p-3">
             {previewUrl ? (
               <img
@@ -102,14 +142,26 @@ export function CartInput({
                 {screenshot.name}
               </p>
               <p className="text-xs text-zinc-500">
-                {(screenshot.size / 1024).toFixed(0)} KB · Ready to parse
+                {formatBytes(screenshot.size)} · Ready to parse
               </p>
+              {sizeNote && (
+                <p
+                  className={`mt-0.5 text-[11px] ${
+                    sizeNote.includes("over 3.5 MB")
+                      ? "text-amber-700"
+                      : "text-emerald-700"
+                  }`}
+                >
+                  {sizeNote}
+                </p>
+              )}
             </div>
             <button
               type="button"
               disabled={disabled}
               onClick={() => {
                 onScreenshotChange(null);
+                setSizeNote(null);
                 if (inputRef.current) inputRef.current.value = "";
               }}
               className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
@@ -142,7 +194,7 @@ export function CartInput({
               Drop Zomato, Swiggy, Amazon, or Myntra screenshot
             </span>
             <span className="mt-0.5 text-xs text-zinc-500">
-              PNG, JPG, or PDF · parsed via Document AI in Phase 2
+              PNG, JPG, or PDF · auto-resized for fast OCR
             </span>
           </label>
         )}

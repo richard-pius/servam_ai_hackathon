@@ -59,6 +59,7 @@ export interface EvaluateResponse {
   extractedPrice: number;
   source: "screenshot" | "manual" | "sample";
   transcriptEn: string;
+  detectedLanguage?: string | null;
   probabilities: Record<PrismCategory, number>;
   topCategory: PrismCategory;
   impulseScore: 1 | 2 | 3 | 4 | 5;
@@ -66,6 +67,8 @@ export interface EvaluateResponse {
   language: Language;
   persona: Persona;
   audioBase64: string | null;
+  audioMimeType?: string | null;
+  warnings?: string[];
 }
 
 export interface VaultEntry {
@@ -101,4 +104,9 @@ export function formatINR(amount: number): string {
 
 export function getLanguageBcp47(language: Language): string {
   return LANGUAGE_OPTIONS.find((opt) => opt.id === language)?.bcp47 ?? "en-IN";
+}
+
+export function getSarvamTtsLang(language: Language): string {
+  if (language === "hinglish") return "hi-IN";
+  return getLanguageBcp47(language);
 }

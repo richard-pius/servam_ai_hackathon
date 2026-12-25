@@ -77,7 +77,7 @@ function scoreCart(item: string, price: number, pitch: string): {
   const haystack = `${item} ${pitch}`.toLowerCase();
 
   const isFood =
-    /pizza|burger|biryani|swiggy|zomato|cake|dessert|ice cream|midnight|crav|hungry|late|11:|12:|garlic bread|momos|fries/.test(
+    /pizza|burger|biryani|swiggy|zomato|cake|dessert|ice cream|midnight|crav|hungry|late|11:\d\d|12:\d\d|garlic bread|momos|fries|treat tonight/.test(
       haystack
     );
   const isFomo =
@@ -85,30 +85,30 @@ function scoreCart(item: string, price: number, pitch: string): {
       haystack
     );
   const isNeed =
-    /medicine|grocery|groceries|rent|book|charger|cable|milk|vegetables|replacement|broken|repair|urgent|work|office|exam/.test(
+    /medicine|grocery|groceries|rent|textbook|book|charger|cable|milk|vegetables|replacement|broken|repair|urgent|exam|work laptop|office chair/.test(
       haystack
     );
 
-  const weights: Record<PrismCategory, number> = isNeed
+  const weights: Record<PrismCategory, number> = isFood
     ? {
-        "Genuine Need": 56,
-        "Late-Night Craving": 6,
-        "Pure FOMO": 10,
-        "Budget Safe": 28,
+        "Genuine Need": 9,
+        "Late-Night Craving": 66,
+        "Pure FOMO": 17,
+        "Budget Safe": 8,
       }
-    : isFood
+    : isFomo
       ? {
-          "Genuine Need": 11,
-          "Late-Night Craving": 64,
-          "Pure FOMO": 17,
-          "Budget Safe": 8,
+          "Genuine Need": 9,
+          "Late-Night Craving": 8,
+          "Pure FOMO": 71,
+          "Budget Safe": 12,
         }
-      : isFomo
+      : isNeed
         ? {
-            "Genuine Need": 9,
-            "Late-Night Craving": 8,
-            "Pure FOMO": 71,
-            "Budget Safe": 12,
+            "Genuine Need": 56,
+            "Late-Night Craving": 6,
+            "Pure FOMO": 10,
+            "Budget Safe": 28,
           }
         : price > 1500
           ? {
