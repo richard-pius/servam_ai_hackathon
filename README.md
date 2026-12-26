@@ -2,6 +2,9 @@
 
 > **Pause before you pay.** Built for the **Sarvam AI Year-End Hackathon**.
 
+- **8 Sarvam AI Products:** Document AI · Saaras v4 · Sarvam Prism · Sarvam 105B · Bulbul v4 Flash · Mayura Translate · Token Factory (`glm5.3-flash` / `gemma4`) · Sarvam Dictate
+- **10 Indian Languages (+ English & Hinglish):** Hindi (हिन्दी) · Malayalam (മലയാളം) · Tamil (தமிழ்) · Telugu (తెలుగు) · Kannada (ಕನ್ನಡ) · Bengali (বাংলা) · Marathi (मराठी) · Gujarati (ગુજરાતી) · Punjabi (ਪੰਜਾਬੀ) · Odia (ଓଡ଼ିଆ) · English · Hinglish
+
 Upload a Zomato, Swiggy, Amazon, or Myntra cart screenshot (or enter item + price), record a 15-second voice pitch or type it in any of **10 Indian languages** (plus **English & Hinglish**), and get calibrated impulse probabilities plus a witty 2-sentence spoken verdict before you hit *Pay*.
 
 ## Links
