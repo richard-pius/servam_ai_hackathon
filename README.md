@@ -6,8 +6,8 @@ Upload a Zomato, Swiggy, Amazon, or Myntra cart screenshot (or enter item + pric
 
 ## Links
 
-- **Live Demo (Vercel):** `https://your-app.vercel.app` *(replace after deploying)*
-- **Demo Video:** `https://your-demo-video-link` *(replace after recording)*
+- **Live Demo (Vercel):** `https://servam-ai-hackathon-nu.vercel.app/`
+- **Demo Video:** `https://servam-ai-hackathon-nu.vercel.app/`
 
 ---
 
