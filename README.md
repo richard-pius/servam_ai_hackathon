@@ -11,7 +11,7 @@ Upload a Zomato, Swiggy, Amazon, or Myntra cart screenshot (or enter item + pric
 
 - **Live Demo (Vercel):** `https://servam-ai-hackathon-nu.vercel.app/`
 - **Health Endpoint:** `GET /api/health` → `{ "status": "ok", "products": 8, "languages": 10 }`
-- **Demo Video:** `https://servam-ai-hackathon-nu.vercel.app/`
+- **Demo Video:** `https://youtu.be/nOLvLeiZk1A`
 
 ---
 
