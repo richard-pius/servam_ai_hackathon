@@ -21,10 +21,22 @@ interface ResultsCardProps {
 }
 
 const CATEGORY_STYLES: Record<PrismCategory, { bar: string; text: string }> = {
-  "Genuine Need": { bar: "bg-emerald-500", text: "text-emerald-700" },
-  "Late-Night Craving": { bar: "bg-amber-500", text: "text-amber-700" },
-  "Pure FOMO": { bar: "bg-rose-500", text: "text-rose-700" },
-  "Budget Safe": { bar: "bg-sky-500", text: "text-sky-700" },
+  "Genuine Need": {
+    bar: "bg-emerald-500",
+    text: "text-emerald-700 dark:text-emerald-400",
+  },
+  "Late-Night Craving": {
+    bar: "bg-amber-500",
+    text: "text-amber-700 dark:text-amber-300",
+  },
+  "Pure FOMO": {
+    bar: "bg-rose-500",
+    text: "text-rose-700 dark:text-rose-400",
+  },
+  "Budget Safe": {
+    bar: "bg-sky-500",
+    text: "text-sky-700 dark:text-sky-400",
+  },
 };
 
 const LOADING_STEPS = [
@@ -273,9 +285,9 @@ export function ResultsCard({
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[380px] flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-sm">
-        <div className="mb-4 h-10 w-10 animate-spin rounded-full border-3 border-zinc-200 border-t-zinc-900" />
-        <p className="text-sm font-semibold text-zinc-900">
+      <div className="flex min-h-[380px] flex-col items-center justify-center rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-[#151820]">
+        <div className="mb-4 h-10 w-10 animate-spin rounded-full border-3 border-zinc-200 border-t-[var(--accent)] dark:border-zinc-700" />
+        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
           Checking your impulse level…
         </p>
         <ol className="mt-5 w-full max-w-xs space-y-2.5 text-left">
@@ -287,19 +299,19 @@ export function ResultsCard({
                 key={label}
                 className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors ${
                   active
-                    ? "bg-amber-50 font-semibold text-amber-900 ring-1 ring-amber-200/80"
+                    ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)] ring-1 ring-[var(--accent-border)]"
                     : done
-                      ? "bg-emerald-50/70 font-medium text-emerald-800"
-                      : "text-zinc-400"
+                      ? "bg-emerald-50/70 font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                      : "text-zinc-400 dark:text-zinc-500"
                 }`}
               >
                 <span
                   className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
                     active
-                      ? "animate-pulse bg-amber-500 text-white"
+                      ? "animate-pulse bg-[var(--accent)] text-white"
                       : done
                         ? "bg-emerald-600 text-white"
-                        : "bg-zinc-200 text-zinc-500"
+                        : "bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
                   }`}
                 >
                   {done ? "✓" : idx + 1}
@@ -315,8 +327,8 @@ export function ResultsCard({
 
   if (error) {
     return (
-      <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/70 p-6 text-center">
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-700">
+      <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/70 p-6 text-center dark:border-rose-900/70 dark:bg-rose-950/35">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">
           <svg
             className="h-5 w-5"
             viewBox="0 0 24 24"
@@ -330,17 +342,21 @@ export function ResultsCard({
             <line x1="12" x2="12.01" y1="16" y2="16" />
           </svg>
         </div>
-        <p className="text-sm font-semibold text-rose-900">Couldn&apos;t evaluate cart</p>
-        <p className="mt-1 max-w-sm text-xs text-rose-700">{error}</p>
+        <p className="text-sm font-semibold text-rose-900 dark:text-rose-200">
+          Couldn&apos;t evaluate cart
+        </p>
+        <p className="mt-1 max-w-sm text-xs text-rose-700 dark:text-rose-300">
+          {error}
+        </p>
       </div>
     );
   }
 
   if (!result) {
     return (
-      <div className="flex min-h-[340px] flex-col justify-center rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm sm:min-h-[380px] sm:p-7">
+      <div className="flex min-h-[340px] flex-col justify-center rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm sm:min-h-[380px] sm:p-7 dark:border-zinc-800 dark:bg-[#151820]">
         <div className="mb-5 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
             <svg
               className="h-6 w-6"
               viewBox="0 0 24 24"
@@ -355,10 +371,10 @@ export function ResultsCard({
               <path d="M9 12l2 2 4-4" />
             </svg>
           </div>
-          <h3 className="text-base font-bold tracking-tight text-zinc-900">
+          <h3 className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
             Think before you hit Pay
           </h3>
-          <p className="mt-1 max-w-xs text-xs leading-relaxed text-zinc-500">
+          <p className="mt-1 max-w-xs text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
             Your reality check appears here in three quick steps.
           </p>
         </div>
@@ -367,16 +383,16 @@ export function ResultsCard({
           {EMPTY_STATE_STEPS.map((item) => (
             <li
               key={item.step}
-              className="flex items-start gap-3 rounded-xl border border-zinc-100 bg-zinc-50/80 px-3.5 py-3"
+              className="flex items-start gap-3 rounded-xl border border-zinc-100 bg-zinc-50/80 px-3.5 py-3 dark:border-zinc-800 dark:bg-zinc-900/60"
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold text-white">
                 {item.step}
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-zinc-900">
+                <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                   {item.title}
                 </p>
-                <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">
+                <p className="mt-0.5 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
                   {item.detail}
                 </p>
               </div>
@@ -389,10 +405,10 @@ export function ResultsCard({
 
   const scoreTone =
     result.impulseScore >= 4
-      ? "bg-rose-100 text-rose-800 ring-rose-200"
+      ? "bg-rose-100 text-rose-800 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:ring-rose-800/70"
       : result.impulseScore === 3
-        ? "bg-amber-100 text-amber-800 ring-amber-200"
-        : "bg-emerald-100 text-emerald-800 ring-emerald-200";
+        ? "bg-amber-100 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800/70"
+        : "bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-800/70";
 
   const hasValidPrice = result.extractedPrice > 0;
   const sourceLabel =
@@ -403,24 +419,24 @@ export function ResultsCard({
         : "Manual entry";
 
   return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-[#151820]">
       {/* Header: Extracted item & price */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-zinc-500">
+            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               {sourceLabel}
             </span>
           </div>
-          <h3 className="break-words text-base font-bold leading-snug text-zinc-900">
+          <h3 className="break-words text-base font-bold leading-snug text-zinc-900 dark:text-zinc-100">
             {result.extractedItem}
           </h3>
           {hasValidPrice ? (
-            <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-zinc-900">
+            <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
               {formatINR(result.extractedPrice)}
             </p>
           ) : (
-            <p className="mt-1 inline-flex items-center rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80">
+            <p className="mt-1 inline-flex items-center rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80 dark:bg-amber-950/50 dark:text-amber-200 dark:ring-amber-800/70">
               Price not detected
             </p>
           )}
@@ -440,7 +456,7 @@ export function ResultsCard({
 
       {/* Non-fatal pipeline warnings */}
       {result.warnings && result.warnings.length > 0 && (
-        <div className="mt-4 mb-1 space-y-1 rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+        <div className="mt-4 mb-1 space-y-1 rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           {result.warnings.map((warning, idx) => (
             <p key={idx} className="break-words">
               {warning}
@@ -452,10 +468,10 @@ export function ResultsCard({
       {/* Impulse Breakdown */}
       <div className="py-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             Impulse Breakdown
           </h4>
-          <span className="text-xs font-medium text-zinc-700">
+          <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Top: {result.topCategory}
           </span>
         </div>
@@ -472,16 +488,16 @@ export function ResultsCard({
                     className={
                       isTop
                         ? `font-semibold ${styles.text}`
-                        : "font-medium text-zinc-700"
+                        : "font-medium text-zinc-700 dark:text-zinc-300"
                     }
                   >
                     {category}
                   </span>
-                  <span className="tabular-nums font-semibold text-zinc-900">
+                  <span className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
                     {pct}%
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ease-out ${styles.bar}`}
                     style={{ width: `${pct}%` }}
@@ -494,14 +510,14 @@ export function ResultsCard({
       </div>
 
       {/* 2-Sentence Verdict */}
-      <div className="rounded-xl bg-amber-50/80 p-4 ring-1 ring-amber-200/70">
+      <div className="rounded-xl bg-[var(--accent-soft)] p-4 ring-1 ring-[var(--accent-border)]">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
             {result.persona === "parent" ? "Strict Desi Parent" : "Practical Friend"} says
           </span>
           {translatedVerdict && (
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-[var(--accent-border)] bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-text)] dark:bg-zinc-900/70">
                 Translated to{" "}
                 {LANGUAGE_OPTIONS.find((o) => o.id === translatedVerdict.language)?.label ??
                   translatedVerdict.language}
@@ -514,14 +530,14 @@ export function ResultsCard({
                   setTranslatedVerdict(null);
                   setTranslateError(null);
                 }}
-                className="text-[11px] font-semibold text-amber-900 underline underline-offset-2 hover:text-zinc-900"
+                className="text-[11px] font-semibold text-[var(--accent-text)] underline underline-offset-2 hover:opacity-80"
               >
                 Reset to original
               </button>
             </div>
           )}
         </div>
-        <p className="break-words text-sm font-medium leading-relaxed text-zinc-900">
+        <p className="break-words text-sm font-medium leading-relaxed text-zinc-900 dark:text-zinc-100">
           &ldquo;{translatedVerdict ? translatedVerdict.text : result.verdict}&rdquo;
         </p>
 
@@ -530,10 +546,10 @@ export function ResultsCard({
             type="button"
             aria-pressed={isSpeaking}
             onClick={handlePlayAudio}
-            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-xs transition ${
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] ${
               isSpeaking
                 ? "bg-amber-700 text-white hover:bg-amber-800"
-                : "bg-zinc-900 text-white hover:bg-zinc-800"
+                : "bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
             }`}
           >
             {isSpeaking ? (
@@ -565,16 +581,18 @@ export function ResultsCard({
             )}
           </button>
           {audioNote && (
-            <span className="text-[11px] text-amber-800/80">{audioNote}</span>
+            <span className="text-[11px] text-[var(--accent-text)]">
+              {audioNote}
+            </span>
           )}
         </div>
 
         {/* Translate Verdict */}
-        <div className="mt-3.5 border-t border-amber-200/70 pt-3">
+        <div className="mt-3.5 border-t border-[var(--accent-border)] pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <label
               htmlFor="translate-verdict-select"
-              className="text-[11px] font-semibold text-amber-900"
+              className="text-[11px] font-semibold text-[var(--accent-text)]"
             >
               Translate verdict:
             </label>
@@ -583,7 +601,7 @@ export function ResultsCard({
               value={translateTarget}
               disabled={isTranslating}
               onChange={(e) => setTranslateTarget(e.target.value as Language)}
-              className="min-h-[36px] rounded-lg border border-amber-300/80 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 focus:border-zinc-900 focus:outline-none disabled:opacity-50"
+              className="min-h-[36px] max-w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             >
               {TRANSLATE_TARGET_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -595,11 +613,11 @@ export function ResultsCard({
               type="button"
               disabled={isTranslating}
               onClick={handleTranslateVerdict}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-950 transition hover:bg-amber-100 disabled:opacity-50"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-900 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-[var(--accent)] dark:hover:text-[var(--accent-text)]"
             >
               {isTranslating ? (
                 <>
-                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-amber-300 border-t-amber-900" />
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-[var(--accent)] dark:border-zinc-700" />
                   <span>Translating…</span>
                 </>
               ) : (
@@ -608,7 +626,9 @@ export function ResultsCard({
             </button>
           </div>
           {translateError && (
-            <p className="mt-1.5 text-[11px] text-rose-700">{translateError}</p>
+            <p className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300">
+              {translateError}
+            </p>
           )}
         </div>
       </div>
@@ -620,11 +640,11 @@ export function ResultsCard({
             type="button"
             disabled={isLoadingAlternatives}
             onClick={handleFindAlternatives}
-            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-800 transition hover:border-zinc-900 hover:bg-white disabled:opacity-60"
+            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-800 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-[var(--accent)] dark:hover:text-[var(--accent-text)]"
           >
             {isLoadingAlternatives ? (
               <>
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-[var(--accent)] dark:border-zinc-700" />
                 <span>Finding cheaper alternatives…</span>
               </>
             ) : (
@@ -634,22 +654,22 @@ export function ResultsCard({
         )}
 
         {alternativesError && (
-          <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[11px] text-rose-700 ring-1 ring-rose-200/70">
+          <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[11px] text-rose-700 ring-1 ring-rose-200/70 dark:bg-rose-950/40 dark:text-rose-200 dark:ring-rose-800/60">
             {alternativesError}
           </p>
         )}
 
         {alternatives && alternatives.length > 0 && (
-          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5">
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/60">
             <div className="mb-2.5 flex items-center justify-between gap-2">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
                 Cheaper Alternatives
               </h4>
               <button
                 type="button"
                 disabled={isLoadingAlternatives}
                 onClick={handleFindAlternatives}
-                className="text-[11px] font-medium text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline disabled:opacity-50"
+                className="text-[11px] font-medium text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-100"
               >
                 {isLoadingAlternatives ? "Refreshing…" : "Refresh"}
               </button>
@@ -658,17 +678,17 @@ export function ResultsCard({
               {alternatives.map((alt, idx) => (
                 <li
                   key={`${alt.title}-${idx}`}
-                  className="rounded-lg bg-white px-3 py-2.5 ring-1 ring-zinc-200/70"
+                  className="rounded-lg bg-white px-3 py-2.5 ring-1 ring-zinc-200/70 dark:bg-[#151820] dark:ring-zinc-800"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="min-w-0 flex-1 text-xs font-semibold text-zinc-900">
+                    <p className="min-w-0 flex-1 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                       {alt.title}
                     </p>
-                    <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-800">
+                    <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                       Save {formatINR(alt.savingsInr)}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                     {alt.reason}
                   </p>
                   {alt.links && alt.links.length > 0 && (
@@ -679,7 +699,7 @@ export function ResultsCard({
                           href={link.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 transition hover:border-zinc-900 hover:bg-white hover:text-zinc-900"
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-[var(--accent)] dark:hover:text-[var(--accent-text)]"
                         >
                           <span>{link.label}</span>
                           <span aria-hidden="true">↗</span>
@@ -699,11 +719,11 @@ export function ResultsCard({
         type="button"
         disabled={alreadySaved || !hasValidPrice}
         onClick={() => onWalkAway(result)}
-        className={`mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+        className={`mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] ${
           alreadySaved
-            ? "cursor-default bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+            ? "cursor-default bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60"
             : !hasValidPrice
-              ? "cursor-not-allowed bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200"
+              ? "cursor-not-allowed bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700"
               : "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
         }`}
       >
@@ -731,7 +751,7 @@ export function ResultsCard({
       </button>
 
       {/* Pitch echo */}
-      <p className="mt-3 break-words text-[11px] text-zinc-400">
+      <p className="mt-3 break-words text-[11px] text-zinc-400 dark:text-zinc-500">
         Pitch analyzed: &ldquo;{result.transcriptEn}&rdquo;
       </p>
     </div>

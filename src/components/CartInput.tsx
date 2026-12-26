@@ -248,12 +248,14 @@ export function CartInput({
   };
 
   return (
-    <section className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-[#151820]">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold tracking-tight text-zinc-900">
+        <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
           1. Your Cart
         </h2>
-        <span className="text-xs text-zinc-500">Screenshot or manual</span>
+        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+          Screenshot, voice, or manual
+        </span>
       </div>
 
       {/* Dropzone */}
@@ -270,10 +272,10 @@ export function CartInput({
         }}
         className={`relative rounded-xl border border-dashed transition-colors ${
           isDragging
-            ? "border-amber-500 bg-amber-50/70"
+            ? "border-[var(--accent)] bg-[var(--accent-soft)]"
             : screenshot
-              ? "border-zinc-300 bg-zinc-50"
-              : "border-zinc-300 bg-zinc-50/60 hover:border-zinc-400 hover:bg-zinc-50"
+              ? "border-zinc-300 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/60"
+              : "border-zinc-300 bg-zinc-50/60 hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/40 dark:hover:border-zinc-500 dark:hover:bg-zinc-900/70"
         }`}
       >
         <input
@@ -287,8 +289,8 @@ export function CartInput({
         />
 
         {isCompressing ? (
-          <div className="flex items-center justify-center gap-2.5 p-5 text-xs font-medium text-zinc-600">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+          <div className="flex items-center justify-center gap-2.5 p-5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-[var(--accent)] dark:border-zinc-700" />
             <span>Optimizing screenshot…</span>
           </div>
         ) : screenshot ? (
@@ -297,26 +299,26 @@ export function CartInput({
               <img
                 src={previewUrl}
                 alt="Cart screenshot preview"
-                className="h-14 w-14 shrink-0 rounded-lg border border-zinc-200 object-cover"
+                className="h-14 w-14 shrink-0 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700"
               />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-600">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                 PDF
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-zinc-900">
+              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 {screenshot.name}
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {formatBytes(screenshot.size)} · Ready to check
               </p>
               {sizeNote && (
                 <p
                   className={`mt-0.5 text-[11px] ${
                     sizeNote.includes("over 3.5 MB")
-                      ? "text-amber-700"
-                      : "text-emerald-700"
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-emerald-700 dark:text-emerald-400"
                   }`}
                 >
                   {sizeNote}
@@ -331,7 +333,7 @@ export function CartInput({
                 setSizeNote(null);
                 if (inputRef.current) inputRef.current.value = "";
               }}
-              className="min-h-[36px] shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
+              className="min-h-[36px] shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               Remove
             </button>
@@ -341,7 +343,7 @@ export function CartInput({
             htmlFor="cart-screenshot-input"
             className="flex cursor-pointer flex-col items-center justify-center px-4 py-5 text-center"
           >
-            <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-700 shadow-xs ring-1 ring-zinc-200">
+            <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-700 shadow-xs ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-700">
               <svg
                 className="h-4 w-4"
                 viewBox="0 0 24 24"
@@ -357,10 +359,10 @@ export function CartInput({
                 <line x1="12" x2="12" y1="3" y2="15" />
               </svg>
             </div>
-            <span className="text-sm font-medium text-zinc-800">
+            <span className="text-sm font-medium text-zinc-800 dark:text-zinc-100">
               Drop Zomato, Swiggy, Amazon, or Myntra screenshot
             </span>
-            <span className="mt-0.5 text-xs text-zinc-500">
+            <span className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
               PNG, JPG, or PDF · automatically optimized
             </span>
           </label>
@@ -369,11 +371,11 @@ export function CartInput({
 
       {/* Divider */}
       <div className="my-3.5 flex items-center gap-3">
-        <div className="h-px flex-1 bg-zinc-200/80" />
-        <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+        <div className="h-px flex-1 bg-zinc-200/80 dark:bg-zinc-800" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
           or speak / enter manually
         </span>
-        <div className="h-px flex-1 bg-zinc-200/80" />
+        <div className="h-px flex-1 bg-zinc-200/80 dark:bg-zinc-800" />
       </div>
 
       {/* Speak Item & Price (Sarvam Dictate) */}
@@ -382,7 +384,7 @@ export function CartInput({
           <button
             type="button"
             onClick={stopDictation}
-            className="inline-flex min-h-[36px] items-center gap-2 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500/30"
           >
             <span className="h-2 w-2 animate-pulse rounded-xs bg-white" />
             <span>Stop ({dictateRemaining}s left)</span>
@@ -392,11 +394,11 @@ export function CartInput({
             type="button"
             disabled={disabled || isDictating}
             onClick={startDictation}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:border-zinc-900 hover:bg-white disabled:opacity-50"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-[var(--accent)] dark:hover:text-[var(--accent-text)]"
           >
             {isDictating ? (
               <>
-                <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+                <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-[var(--accent)] dark:border-zinc-700" />
                 <span>Filling item &amp; price…</span>
               </>
             ) : (
@@ -420,18 +422,18 @@ export function CartInput({
             )}
           </button>
         )}
-        <span className="text-[11px] text-zinc-500">
+        <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
           e.g., &ldquo;Swiggy se 649 rupaye ka cheese burst pizza&rdquo;
         </span>
       </div>
 
       {dictateNote && (
-        <p className="mb-3 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200/70">
+        <p className="mb-3 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200/70 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-800/60">
           {dictateNote}
         </p>
       )}
       {dictateError && (
-        <p className="mb-3 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700 ring-1 ring-rose-200/70">
+        <p className="mb-3 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700 ring-1 ring-rose-200/70 dark:bg-rose-950/50 dark:text-rose-200 dark:ring-rose-800/60">
           {dictateError}
         </p>
       )}
@@ -441,7 +443,7 @@ export function CartInput({
         <div className="sm:col-span-2">
           <label
             htmlFor="item-name-input"
-            className="mb-1 block text-xs font-medium text-zinc-700"
+            className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
           >
             Item Name
           </label>
@@ -452,18 +454,18 @@ export function CartInput({
             disabled={disabled}
             onChange={(e) => onItemNameChange(e.target.value)}
             placeholder="e.g., Cheese Burst Pizza"
-            className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900/10 disabled:opacity-50"
+            className="min-h-[40px] w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[var(--accent)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
           />
         </div>
         <div>
           <label
             htmlFor="item-price-input"
-            className="mb-1 block text-xs font-medium text-zinc-700"
+            className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
           >
             Price (₹)
           </label>
           <div className="relative">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-zinc-500">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
               ₹
             </span>
             <input
@@ -476,7 +478,7 @@ export function CartInput({
               disabled={disabled}
               onChange={(e) => onPriceChange(e.target.value)}
               placeholder="649"
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 py-2 pl-7 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900/10 disabled:opacity-50"
+              className="min-h-[40px] w-full rounded-xl border border-zinc-200 bg-zinc-50/50 py-2 pl-7 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[var(--accent)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
             />
           </div>
         </div>

@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { CartInput } from "@/components/CartInput";
 import { ControlsBar } from "@/components/ControlsBar";
+import { MoneyPlaybookModal } from "@/components/MoneyPlaybookModal";
 import { ResultsCard } from "@/components/ResultsCard";
 import { SavedVault } from "@/components/SavedVault";
+import { ThemeControls } from "@/components/ThemeControls";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { SAMPLE_CARTS, SampleCart } from "@/lib/samples";
 import {
@@ -38,6 +40,7 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
 
   const [vault, setVault] = useState<VaultEntry[]>([]);
   const [vaultReady, setVaultReady] = useState(false);
+  const [playbookOpen, setPlaybookOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -195,26 +198,52 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
   const submitBlockedByCooldown = !isMockMode && cooldownSeconds > 0;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-3.5 py-5 sm:px-6 sm:py-10">
+    <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-3.5 py-4 sm:px-6 sm:py-8">
+      {/* Top utility bar */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-text)]">
+          <span>Powered by Sarvam AI</span>
+        </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPlaybookOpen(true)}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-zinc-200/90 bg-white/90 px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-xs transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] dark:border-zinc-700/80 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:border-[var(--accent)] dark:hover:text-[var(--accent-text)]"
+          >
+            <svg
+              className="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+            <span>Money Tips</span>
+          </button>
+          <ThemeControls />
+        </div>
+      </div>
+
       {/* Header */}
       <header className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/80 px-3 py-1 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200/80">
-              <span>Powered by Sarvam AI</span>
-            </span>
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-50">
             Impulse-Buy Bouncer
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-zinc-600">
+          <p className="mt-1 max-w-xl text-sm text-zinc-600 dark:text-zinc-400">
             Pause before you pay on Zomato, Swiggy, Amazon, or Myntra. Pitch your
             excuse and let a Desi Parent or Practical Friend roast it in seconds.
           </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-          <span className="text-[11px] font-medium text-zinc-500">
+          <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
             Try an example:
           </span>
           {SAMPLE_CARTS.map((sample) => (
@@ -223,10 +252,10 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
               type="button"
               onClick={() => handleLoadSample(sample)}
               disabled={isLoading || submitBlockedByCooldown}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-zinc-300/90 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 shadow-xs transition hover:border-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-zinc-300/90 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 shadow-xs transition hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-[#151820] dark:text-zinc-100 dark:hover:border-[var(--accent)] dark:hover:text-[var(--accent-text)]"
             >
               <span>{sample.shortLabel}</span>
-              <span className="tabular-nums text-zinc-500">
+              <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
                 {formatINR(sample.price)}
               </span>
             </button>
@@ -278,7 +307,7 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
           <button
             type="submit"
             disabled={isLoading || submitBlockedByCooldown}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading
               ? "Checking Your Impulse…"
@@ -302,17 +331,23 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
       </div>
 
       {/* Footer */}
-      <footer className="mt-8 border-t border-zinc-200/80 pt-5 sm:mt-10">
-        <div className="flex flex-col items-start justify-between gap-2 text-xs text-zinc-500 sm:flex-row sm:items-center">
+      <footer className="mt-8 border-t border-zinc-200/80 pt-5 sm:mt-10 dark:border-zinc-800">
+        <div className="flex flex-col items-start justify-between gap-2 text-xs text-zinc-500 sm:flex-row sm:items-center dark:text-zinc-400">
           <p className="max-w-lg leading-relaxed">
             Your cart screenshots and voice notes are processed in real time and
             never stored.
           </p>
-          <p className="shrink-0 font-medium text-zinc-600">
+          <p className="shrink-0 font-medium text-zinc-600 dark:text-zinc-300">
             Powered by Sarvam AI
           </p>
         </div>
       </footer>
+
+      <MoneyPlaybookModal
+        open={playbookOpen}
+        onClose={() => setPlaybookOpen(false)}
+        initialItemPrice={price}
+      />
     </main>
   );
 }

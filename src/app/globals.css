@@ -1,15 +1,112 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: var(--font-plus-jakarta-sans), system-ui, -apple-system, sans-serif;
 }
 
 :root {
   color-scheme: light;
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f5;
+  --surface-subtle: #fafafa;
+  --border: #e4e4e7;
+  --text: #18181b;
+  --text-muted: #52525b;
+
+  /* Default accent: mint */
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-soft: #ecfdf5;
+  --accent-border: #a7f3d0;
+  --accent-text: #065f46;
+  --accent-ring: rgba(5, 150, 105, 0.25);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0e12;
+  --surface: #151820;
+  --surface-muted: #1e222d;
+  --surface-subtle: #181c26;
+  --border: #2a303e;
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+
+  /* Default dark accent: mint */
+  --accent: #10b981;
+  --accent-hover: #059669;
+  --accent-soft: rgba(16, 185, 129, 0.14);
+  --accent-border: rgba(16, 185, 129, 0.35);
+  --accent-text: #6ee7b7;
+  --accent-ring: rgba(16, 185, 129, 0.32);
+}
+
+/* Accent: saffron */
+[data-accent="saffron"] {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-soft: #fffbeb;
+  --accent-border: #fde68a;
+  --accent-text: #92400e;
+  --accent-ring: rgba(217, 119, 6, 0.25);
+}
+[data-theme="dark"][data-accent="saffron"] {
+  --accent: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-border: rgba(245, 158, 11, 0.35);
+  --accent-text: #fcd34d;
+  --accent-ring: rgba(245, 158, 11, 0.32);
+}
+
+/* Accent: indigo */
+[data-accent="indigo"] {
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef2ff;
+  --accent-border: #c7d2fe;
+  --accent-text: #3730a3;
+  --accent-ring: rgba(79, 70, 229, 0.25);
+}
+[data-theme="dark"][data-accent="indigo"] {
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.15);
+  --accent-border: rgba(99, 102, 241, 0.38);
+  --accent-text: #a5b4fc;
+  --accent-ring: rgba(99, 102, 241, 0.35);
+}
+
+/* Accent: rose */
+[data-accent="rose"] {
+  --accent: #e11d48;
+  --accent-hover: #be123c;
+  --accent-soft: #fff1f2;
+  --accent-border: #fecdd3;
+  --accent-text: #9f1239;
+  --accent-ring: rgba(225, 29, 72, 0.25);
+}
+[data-theme="dark"][data-accent="rose"] {
+  --accent: #f43f5e;
+  --accent-hover: #e11d48;
+  --accent-soft: rgba(244, 63, 94, 0.14);
+  --accent-border: rgba(244, 63, 94, 0.35);
+  --accent-text: #fda4af;
+  --accent-ring: rgba(244, 63, 94, 0.32);
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
-  background-color: #f6f5f2;
-  color: #18181b;
+  background-color: var(--bg);
+  color: var(--text);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 180ms ease, color 180ms ease;
 }

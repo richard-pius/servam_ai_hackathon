@@ -44,7 +44,7 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3">
+    <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 dark:border-emerald-800/60 dark:bg-emerald-950/35">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
@@ -63,19 +63,19 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
             </svg>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               Saved Vault
             </p>
-            <p className="text-lg font-extrabold leading-tight text-emerald-950">
+            <p className="text-lg font-extrabold leading-tight text-emerald-950 dark:text-emerald-50">
               {formatINR(totalSaved)}{" "}
-              <span className="text-xs font-medium text-emerald-800/80">
+              <span className="text-xs font-medium text-emerald-800/80 dark:text-emerald-300/90">
                 across {entries.length} {entries.length === 1 ? "win" : "wins"}
               </span>
             </p>
             {totalSaved > 0 && (
-              <p className="mt-0.5 text-[11px] font-medium text-emerald-800/90">
+              <p className="mt-0.5 text-[11px] font-medium text-emerald-800/90 dark:text-emerald-200/90">
                 If invested in a Nifty 50 SIP (12% p.a., 10 yrs):{" "}
-                <span className="font-bold text-emerald-950">
+                <span className="font-bold text-emerald-950 dark:text-white">
                   {formatINR(sipProjected)}
                 </span>
               </p>
@@ -88,10 +88,10 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
             <button
               type="button"
               onClick={handleCopySave}
-              className={`min-h-[36px] rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+              className={`min-h-[36px] rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] ${
                 copied
                   ? "border-emerald-600 bg-emerald-600 text-white"
-                  : "border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100/70"
+                  : "border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-zinc-900 dark:text-emerald-200 dark:hover:bg-emerald-900/50"
               }`}
             >
               {copied ? "Copied!" : "Copy My Save"}
@@ -103,7 +103,7 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
                 setExpanded((prev) => !prev);
                 setConfirmingClear(false);
               }}
-              className="min-h-[36px] rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100/70"
+              className="min-h-[36px] rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100/70 focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] dark:border-emerald-800 dark:bg-zinc-900 dark:text-emerald-200 dark:hover:bg-emerald-900/50"
             >
               {expanded ? "Hide history" : `View history (${Math.min(entries.length, 5)})`}
             </button>
@@ -112,30 +112,30 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
       </div>
 
       {expanded && entries.length > 0 && (
-        <div className="mt-3 border-t border-emerald-200/70 pt-3">
+        <div className="mt-3 border-t border-emerald-200/70 pt-3 dark:border-emerald-800/50">
           <ul className="space-y-2">
             {recentEntries.map((entry) => (
               <li
                 key={entry.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs ring-1 ring-emerald-200/60"
+                className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs ring-1 ring-emerald-200/60 dark:bg-zinc-900/90 dark:ring-emerald-900/60"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-zinc-900">
+                  <p className="truncate font-semibold text-zinc-900 dark:text-zinc-100">
                     {entry.item}
                   </p>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                     {entry.category} · Score {entry.impulseScore}/5
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2.5">
-                  <span className="font-bold text-emerald-700">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
                     +{formatINR(entry.price)}
                   </span>
                   <button
                     type="button"
                     onClick={() => onRemove(entry.id)}
                     aria-label={`Remove ${entry.item}`}
-                    className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600"
+                    className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
                   >
                     ✕
                   </button>
@@ -146,7 +146,7 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             {entries.length > 5 ? (
-              <span className="text-[11px] text-emerald-800/75">
+              <span className="text-[11px] text-emerald-800/75 dark:text-emerald-300/80">
                 Showing latest 5 of {entries.length} avoided purchases
               </span>
             ) : (
@@ -155,13 +155,13 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
 
             {confirmingClear ? (
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-medium text-rose-700">
+                <span className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
                   Clear all saved wins?
                 </span>
                 <button
                   type="button"
                   onClick={() => setConfirmingClear(false)}
-                  className="min-h-[30px] rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+                  className="min-h-[32px] rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                 >
                   Cancel
                 </button>
@@ -172,7 +172,7 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
                     setConfirmingClear(false);
                     setExpanded(false);
                   }}
-                  className="min-h-[30px] rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                  className="min-h-[32px] rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
                 >
                   Confirm clear
                 </button>
@@ -181,7 +181,7 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
               <button
                 type="button"
                 onClick={() => setConfirmingClear(true)}
-                className="text-[11px] font-medium text-emerald-800/80 underline-offset-2 hover:text-rose-700 hover:underline"
+                className="min-h-[30px] text-[11px] font-medium text-emerald-800/80 underline-offset-2 hover:text-rose-700 hover:underline dark:text-emerald-300/90 dark:hover:text-rose-300"
               >
                 Clear Vault
               </button>
