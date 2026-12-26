@@ -7,7 +7,7 @@ Upload a Zomato, Swiggy, Amazon, or Myntra cart screenshot (or enter item + pric
 ## Links
 
 - **Live Demo (Vercel):** `https://servam-ai-hackathon-nu.vercel.app/`
-- **Health Endpoint:** `GET /api/health` → `{ "status": "ok", "products": 6, "languages": 10 }`
+- **Health Endpoint:** `GET /api/health` → `{ "status": "ok", "products": 8, "languages": 10 }`
 - **Demo Video:** `https://servam-ai-hackathon-nu.vercel.app/`
 
 ---
@@ -34,6 +34,8 @@ flowchart LR
     S4 -->|"2-sentence verdict (<=250 chars)"| S5["5. Bulbul v4 Flash TTS (MP3)"]
     S5 -->|"JSON + audioBase64"| UI
     UI -->|"On-demand verdict translate"| T["POST /api/translate (Mayura v1)"]
+    UI -->|"On-demand cheaper swaps"| A["POST /api/alternatives (Token Factory: glm5.3-flash)"]
+    UI -->|"Step 1 voice cart entry"| D["POST /api/dictate (Dictate v1)"]
 ```
 
 ---
@@ -50,6 +52,8 @@ All Sarvam API calls run **strictly server-side** inside Next.js API routes.
 | **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`, `reasoning_effort: "none"`, `max_tokens: 300`) | Generates a punchy 2-sentence verdict in the user's selected language & persona | [src/lib/sarvam/verdict.ts](src/lib/sarvam/verdict.ts) |
 | **Bulbul v4 Flash** | `POST /text-to-speech` (`bulbul:v4-flash`, `output_audio_codec: "mp3"`, `enable_preprocessing: true`) | Converts the capped (`<= 250` chars) verdict into playable MP3 audio (`audioBase64`) across all 10 Indian languages + `en-IN` | [src/lib/sarvam/bulbul.ts](src/lib/sarvam/bulbul.ts) |
 | **Mayura / Sarvam Translate** | `POST /translate` (`mayura:v1`, `mode: "modern-colloquial"`) | Auto-translates typed non-English/Indic pitches into English before Prism scoring, and powers on-demand verdict translation | [src/lib/sarvam/mayura.ts](src/lib/sarvam/mayura.ts), [src/app/api/translate/route.ts](src/app/api/translate/route.ts) |
+| **Token Factory** | `POST /v2/chat/completions` (`glm5.3-flash`, `reasoning_effort: "low"`, fallback `gemma4`) | On-demand generator for 3 India-grounded cheaper alternatives & cooling-off swaps with exact ₹ savings | [src/lib/sarvam/tokenFactory.ts](src/lib/sarvam/tokenFactory.ts), [src/app/api/alternatives/route.ts](src/app/api/alternatives/route.ts) |
+| **Sarvam Dictate** | `POST /v2/dictate` (`dictate-v1`, `language_code: "auto"`, `mode: "codemix"`) | Hands-free Step 1 cart item + price dictation with Indian e-commerce `vocabulary`, `style.rules`, and `output_rules` | [src/lib/sarvam/dictate.ts](src/lib/sarvam/dictate.ts), [src/app/api/dictate/route.ts](src/app/api/dictate/route.ts) |
 
 Orchestration & shared auth/timeout client: [src/app/api/evaluate/route.ts](src/app/api/evaluate/route.ts) and [src/lib/sarvam/client.ts](src/lib/sarvam/client.ts).
 

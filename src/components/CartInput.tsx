@@ -2,8 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { compressScreenshot } from "@/lib/compressImage";
+import { MAX_RECORDING_SECONDS } from "@/lib/types";
 
 const MAX_PDF_WARNING_BYTES = 3.5 * 1024 * 1024;
+
+const DICTATE_MIME_TO_EXT: Record<string, string> = {
+  "audio/webm": "webm",
+  "audio/ogg": "ogg",
+  "audio/mp4": "mp4",
+  "audio/x-m4a": "m4a",
+  "audio/m4a": "m4a",
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/wave": "wav",
+};
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -33,6 +47,159 @@ export function CartInput({
   const [isDragging, setIsDragging] = useState(false);
   const [isCompressing, setIsCompressing] = useState(false);
   const [sizeNote, setSizeNote] = useState<string | null>(null);
+
+  const [isRecordingItem, setIsRecordingItem] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+  const [isDictating, setIsDictating] = useState(false);
+  const [dictateNote, setDictateNote] = useState<string | null>(null);
+  const [dictateError, setDictateError] = useState<string | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const cleanupDictation = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    recorderRef.current = null;
+    setIsRecordingItem(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      cleanupDictation();
+    };
+  }, []);
+
+  const stopDictation = () => {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      recorderRef.current.stop();
+    }
+  };
+
+  const uploadDictation = async (blob: Blob, cleanMime: string, ext: string) => {
+    setIsDictating(true);
+    setDictateError(null);
+    setDictateNote(null);
+    try {
+      const cleanBlob = new Blob([blob], { type: cleanMime });
+      const formData = new FormData();
+      formData.append("audio", cleanBlob, `cart-item.${ext}`);
+
+      const response = await fetch("/api/dictate", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = (await response.json()) as {
+        item?: string;
+        price?: number;
+        text?: string;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(data.error || "Couldn't catch the item and price.");
+      }
+
+      if (data.item) onItemNameChange(data.item);
+      if (typeof data.price === "number" && data.price > 0) {
+        onPriceChange(String(Math.round(data.price)));
+      }
+      if (data.text) {
+        setDictateNote(`Heard: "${data.text}"`);
+      }
+    } catch (err) {
+      setDictateError(
+        err instanceof Error ? err.message : "Couldn't process the voice clip."
+      );
+    } finally {
+      setIsDictating(false);
+    }
+  };
+
+  const startDictation = async () => {
+    setDictateError(null);
+    setDictateNote(null);
+
+    if (
+      typeof window === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setDictateError(
+        "Voice entry isn't supported in this browser. Please type the item and price."
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      chunksRef.current = [];
+
+      const preferredMime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/webm")
+          ? "audio/webm"
+          : "";
+
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
+
+      recorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
+      };
+
+      recorder.onstop = () => {
+        // Strip ";codecs=..." so /v2/dictate gets a clean MIME type and matching extension.
+        const rawBaseMime = (recorder.mimeType || "audio/webm")
+          .split(";")[0]
+          .trim()
+          .toLowerCase();
+        const normalizedMime =
+          rawBaseMime === "video/webm" ? "audio/webm" : rawBaseMime;
+        const cleanMime =
+          normalizedMime in DICTATE_MIME_TO_EXT ? normalizedMime : "audio/webm";
+        const ext = DICTATE_MIME_TO_EXT[cleanMime] ?? "webm";
+
+        const recordedBlob = new Blob(chunksRef.current, { type: cleanMime });
+        cleanupDictation();
+        if (recordedBlob.size > 0) {
+          void uploadDictation(recordedBlob, cleanMime, ext);
+        }
+      };
+
+      recorder.start();
+      setRecordSeconds(0);
+      setIsRecordingItem(true);
+
+      let elapsed = 0;
+      timerRef.current = setInterval(() => {
+        elapsed += 1;
+        setRecordSeconds(elapsed);
+        if (elapsed >= MAX_RECORDING_SECONDS) {
+          stopDictation();
+        }
+      }, 1000);
+    } catch {
+      cleanupDictation();
+      setDictateError(
+        "Microphone access was denied. Allow mic permission or type the item below."
+      );
+    }
+  };
+
+  const dictateRemaining = Math.max(0, MAX_RECORDING_SECONDS - recordSeconds);
 
   const previewUrl = useMemo(() => {
     if (!screenshot || !screenshot.type.startsWith("image/")) return null;
@@ -204,10 +371,70 @@ export function CartInput({
       <div className="my-3.5 flex items-center gap-3">
         <div className="h-px flex-1 bg-zinc-200/80" />
         <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-          or enter manually
+          or speak / enter manually
         </span>
         <div className="h-px flex-1 bg-zinc-200/80" />
       </div>
+
+      {/* Speak Item & Price (Sarvam Dictate) */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {isRecordingItem ? (
+          <button
+            type="button"
+            onClick={stopDictation}
+            className="inline-flex min-h-[36px] items-center gap-2 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
+          >
+            <span className="h-2 w-2 animate-pulse rounded-xs bg-white" />
+            <span>Stop ({dictateRemaining}s left)</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={disabled || isDictating}
+            onClick={startDictation}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:border-zinc-900 hover:bg-white disabled:opacity-50"
+          >
+            {isDictating ? (
+              <>
+                <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+                <span>Filling item &amp; price…</span>
+              </>
+            ) : (
+              <>
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+                <span>Speak Item &amp; Price</span>
+              </>
+            )}
+          </button>
+        )}
+        <span className="text-[11px] text-zinc-500">
+          e.g., &ldquo;Swiggy se 649 rupaye ka cheese burst pizza&rdquo;
+        </span>
+      </div>
+
+      {dictateNote && (
+        <p className="mb-3 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200/70">
+          {dictateNote}
+        </p>
+      )}
+      {dictateError && (
+        <p className="mb-3 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700 ring-1 ring-rose-200/70">
+          {dictateError}
+        </p>
+      )}
 
       {/* Manual inputs */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

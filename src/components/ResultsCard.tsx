@@ -71,6 +71,18 @@ export function ResultsCard({
   } | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
   const [translateError, setTranslateError] = useState<string | null>(null);
+  const [alternatives, setAlternatives] = useState<
+    Array<{
+      title: string;
+      reason: string;
+      savingsInr: number;
+      category?: "food" | "shopping" | "habit";
+      searchQuery?: string;
+      links?: Array<{ label: string; url: string }>;
+    }> | null
+  >(null);
+  const [isLoadingAlternatives, setIsLoadingAlternatives] = useState(false);
+  const [alternativesError, setAlternativesError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -103,12 +115,54 @@ export function ResultsCard({
     setAudioNote(null);
     setTranslatedVerdict(null);
     setTranslateError(null);
+    setAlternatives(null);
+    setAlternativesError(null);
     if (result) {
       const nextDefault = result.language === "hi" ? "en" : "hi";
       setTranslateTarget(nextDefault);
     }
     return () => stopPlayback();
   }, [result]);
+
+  const handleFindAlternatives = async () => {
+    if (!result || isLoadingAlternatives) return;
+    setAlternativesError(null);
+    setIsLoadingAlternatives(true);
+    try {
+      const response = await fetch("/api/alternatives", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          item: result.extractedItem,
+          price: result.extractedPrice,
+          category: result.topCategory,
+        }),
+      });
+      const data = (await response.json()) as {
+        alternatives?: Array<{
+          title: string;
+          reason: string;
+          savingsInr: number;
+          category?: "food" | "shopping" | "habit";
+          searchQuery?: string;
+          links?: Array<{ label: string; url: string }>;
+        }>;
+        error?: string;
+      };
+      if (!response.ok || !Array.isArray(data.alternatives)) {
+        throw new Error(data.error || "Couldn't find alternatives right now.");
+      }
+      setAlternatives(data.alternatives);
+    } catch (err) {
+      setAlternativesError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't find alternatives right now."
+      );
+    } finally {
+      setIsLoadingAlternatives(false);
+    }
+  };
 
   const handleTranslateVerdict = async () => {
     if (!result || isTranslating) return;
@@ -557,6 +611,87 @@ export function ResultsCard({
             <p className="mt-1.5 text-[11px] text-rose-700">{translateError}</p>
           )}
         </div>
+      </div>
+
+      {/* Cheaper Alternatives (Token Factory) */}
+      <div className="mt-4">
+        {!alternatives && (
+          <button
+            type="button"
+            disabled={isLoadingAlternatives}
+            onClick={handleFindAlternatives}
+            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-800 transition hover:border-zinc-900 hover:bg-white disabled:opacity-60"
+          >
+            {isLoadingAlternatives ? (
+              <>
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
+                <span>Finding cheaper alternatives…</span>
+              </>
+            ) : (
+              <span>Find Cheaper Alternatives</span>
+            )}
+          </button>
+        )}
+
+        {alternativesError && (
+          <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[11px] text-rose-700 ring-1 ring-rose-200/70">
+            {alternativesError}
+          </p>
+        )}
+
+        {alternatives && alternatives.length > 0 && (
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
+                Cheaper Alternatives
+              </h4>
+              <button
+                type="button"
+                disabled={isLoadingAlternatives}
+                onClick={handleFindAlternatives}
+                className="text-[11px] font-medium text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline disabled:opacity-50"
+              >
+                {isLoadingAlternatives ? "Refreshing…" : "Refresh"}
+              </button>
+            </div>
+            <ul className="space-y-2">
+              {alternatives.map((alt, idx) => (
+                <li
+                  key={`${alt.title}-${idx}`}
+                  className="rounded-lg bg-white px-3 py-2.5 ring-1 ring-zinc-200/70"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="min-w-0 flex-1 text-xs font-semibold text-zinc-900">
+                      {alt.title}
+                    </p>
+                    <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-800">
+                      Save {formatINR(alt.savingsInr)}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
+                    {alt.reason}
+                  </p>
+                  {alt.links && alt.links.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {alt.links.map((link) => (
+                        <a
+                          key={`${link.label}-${link.url}`}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 transition hover:border-zinc-900 hover:bg-white hover:text-zinc-900"
+                        >
+                          <span>{link.label}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {/* Saved Vault Action */}

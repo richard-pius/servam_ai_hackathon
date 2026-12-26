@@ -282,6 +282,144 @@ export function buildMockTranslation(
   return capVerdict(fallback);
 }
 
+export type AlternativeCategory = "food" | "shopping" | "habit";
+
+export interface AlternativeLink {
+  label: "Swiggy" | "Amazon" | "Flipkart";
+  url: string;
+}
+
+export interface MockAlternative {
+  title: string;
+  reason: string;
+  savingsInr: number;
+  category: AlternativeCategory;
+  searchQuery: string;
+  links: AlternativeLink[];
+}
+
+export function sanitizeSearchQuery(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const cleaned = raw
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/["'“”`<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return "";
+  return cleaned.split(" ").slice(0, 5).join(" ").slice(0, 60).trim();
+}
+
+export function buildShoppingLinks(
+  category: AlternativeCategory,
+  searchQuery: string
+): AlternativeLink[] {
+  const cleanQuery = sanitizeSearchQuery(searchQuery);
+  if (!cleanQuery || category === "habit") return [];
+
+  const encoded = encodeURIComponent(cleanQuery);
+  if (category === "food") {
+    return [
+      {
+        label: "Swiggy",
+        url: `https://www.swiggy.com/search?query=${encoded}`,
+      },
+    ];
+  }
+
+  return [
+    {
+      label: "Amazon",
+      url: `https://www.amazon.in/s?k=${encoded}`,
+    },
+    {
+      label: "Flipkart",
+      url: `https://www.flipkart.com/search?q=${encoded}`,
+    },
+  ];
+}
+
+export function buildMockAlternatives(
+  item: string,
+  price: number
+): MockAlternative[] {
+  const basePrice = Number.isFinite(price) && price > 0 ? Math.round(price) : 649;
+  const isFood =
+    /pizza|burger|biryani|swiggy|zomato|cake|dessert|garlic|momos|fries|food/i.test(
+      item
+    );
+
+  if (isFood) {
+    return [
+      {
+        title: "Order a lighter single-serve combo",
+        reason:
+          "Swap oversized loaded crusts for a simpler single pizza or roll under budget.",
+        savingsInr: Math.max(50, Math.round(basePrice * 0.45)),
+        category: "food",
+        searchQuery: "veg margherita pizza single",
+        links: buildShoppingLinks("food", "veg margherita pizza single"),
+      },
+      {
+        title: "Grab a quick local bakery snack",
+        reason:
+          "A plain garlic bun or masala sandwich scratches the same craving for much less.",
+        savingsInr: Math.max(50, Math.round(basePrice * 0.65)),
+        category: "food",
+        searchQuery: "cheese garlic bread sandwich",
+        links: buildShoppingLinks("food", "cheese garlic bread sandwich"),
+      },
+      {
+        title: "Drink water & wait 20 minutes",
+        reason:
+          "Late-night cravings fade fast—if you still want it tomorrow lunch, order without guilt.",
+        savingsInr: basePrice,
+        category: "habit",
+        searchQuery: "",
+        links: [],
+      },
+    ];
+  }
+
+  const baseQuery = sanitizeSearchQuery(
+    item
+      .replace(/limited[- ]edition|premium|luxury|pro|ultra/gi, "")
+      .replace(/\s+/g, " ")
+  );
+
+  return [
+    {
+      title: "Check a solid budget alternative",
+      reason:
+        "Value Indian brands often deliver 85% of the utility at half the MRP.",
+      savingsInr: Math.max(100, Math.round(basePrice * 0.5)),
+      category: "shopping",
+      searchQuery: baseQuery ? `budget ${baseQuery}` : "budget desk accessories",
+      links: buildShoppingLinks(
+        "shopping",
+        baseQuery ? `budget ${baseQuery}` : "budget desk accessories"
+      ),
+    },
+    {
+      title: "Compare refurbished or open-box deals",
+      reason:
+        "Amazon Renewed or Flipkart Value listings routinely trim 25–40% off retail.",
+      savingsInr: Math.max(100, Math.round(basePrice * 0.35)),
+      category: "shopping",
+      searchQuery: baseQuery || "refurbished electronics",
+      links: buildShoppingLinks("shopping", baseQuery || "refurbished electronics"),
+    },
+    {
+      title: "Wishlist and wait 48 hours",
+      reason:
+        "Most upgrade urges fade once the reel hype wears off—buy only if it still matters.",
+      savingsInr: basePrice,
+      category: "habit",
+      searchQuery: "",
+      links: [],
+    },
+  ];
+}
+
 export interface MockEvaluationInput {
   itemName: string;
   price: number;
