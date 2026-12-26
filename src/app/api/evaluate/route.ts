@@ -29,7 +29,6 @@ interface ParsedPayload {
   pitchText: string;
   screenshotFile: File | null;
   audioFile: File | null;
-  isSample: boolean;
   language: Language;
   persona: Persona;
 }
@@ -61,7 +60,6 @@ async function parseRequest(req: NextRequest): Promise<ParsedPayload> {
       pitchText: String(formData.get("pitchText") ?? "").trim(),
       screenshotFile: screenshot instanceof File && screenshot.size > 0 ? screenshot : null,
       audioFile: audio instanceof File && audio.size > 0 ? audio : null,
-      isSample: formData.get("isSample") === "true",
       language: isLanguage(rawLang) ? rawLang : "en",
       persona: isPersona(rawPersona) ? rawPersona : "parent",
     };
@@ -74,7 +72,6 @@ async function parseRequest(req: NextRequest): Promise<ParsedPayload> {
     pitchText: typeof body.pitchText === "string" ? body.pitchText.trim() : "",
     screenshotFile: null,
     audioFile: null,
-    isSample: Boolean(body.isSample),
     language: isLanguage(body.language) ? body.language : "en",
     persona: isPersona(body.persona) ? body.persona : "parent",
   };
@@ -122,8 +119,8 @@ export async function POST(req: NextRequest) {
 
   const mockMode = (process.env.MOCK_MODE ?? "true").toLowerCase() === "true";
 
-  // Sample carts and MOCK_MODE always use cached mock responses (0 API credits).
-  if (payload.isSample || mockMode) {
+  // Only MOCK_MODE=true returns cached mock responses (0 API credits).
+  if (mockMode) {
     await new Promise((resolve) => setTimeout(resolve, 650));
 
     const fallbackSample = SAMPLE_CARTS[0];
@@ -133,11 +130,8 @@ export async function POST(req: NextRequest) {
       payload.pitchText ||
       (payload.audioFile ? "Voice pitch recorded." : fallbackSample.pitchText);
 
-    const source = payload.isSample
-      ? "sample"
-      : payload.screenshotFile && !hasValidManual
-        ? "screenshot"
-        : "manual";
+    const source =
+      payload.screenshotFile && !hasValidManual ? "screenshot" : "manual";
 
     const mockResult = buildMockEvaluation({
       itemName,

@@ -29,7 +29,6 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
   const [pitchText, setPitchText] = useState("");
   const [language, setLanguage] = useState<Language>("en");
   const [persona, setPersona] = useState<Persona>("parent");
-  const [isSample, setIsSample] = useState(false);
 
   const [result, setResult] = useState<EvaluateResponse | null>(null);
   const [savedResultKey, setSavedResultKey] = useState<string | null>(null);
@@ -77,34 +76,31 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
     ? `${result.extractedItem}-${result.extractedPrice}-${result.verdict}`
     : null;
 
-  const handleLoadSample = (sample: SampleCart) => {
-    setScreenshot(null);
-    setAudioBlob(null);
-    setItemName(sample.itemName);
-    setPrice(String(sample.price));
-    setPitchText(sample.pitchText);
-    setIsSample(true);
-    setError(null);
-  };
-
-  const handleEvaluate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitEvaluation = async (params: {
+    screenshotFile: File | null;
+    audioFile: Blob | null;
+    itemNameValue: string;
+    priceValue: string;
+    pitchTextValue: string;
+  }) => {
     setError(null);
 
-    const parsedPrice = Number(price);
+    const parsedPrice = Number(params.priceValue);
     const hasManual =
-      itemName.trim().length > 0 && Number.isFinite(parsedPrice) && parsedPrice > 0;
+      params.itemNameValue.trim().length > 0 &&
+      Number.isFinite(parsedPrice) &&
+      parsedPrice > 0;
 
-    if (!screenshot && !hasManual) {
+    if (!params.screenshotFile && !hasManual) {
       setError(
         "Upload a cart screenshot or enter both an item name and a price (₹) above zero."
       );
       return;
     }
 
-    if (!isSample && !isMockMode && cooldownSeconds > 0) {
+    if (!isMockMode && cooldownSeconds > 0) {
       setError(
-        `Please wait ${cooldownSeconds}s before checking another cart, or try an example above.`
+        `Please wait ${cooldownSeconds}s before checking another cart.`
       );
       return;
     }
@@ -112,14 +108,13 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
     setIsLoading(true);
     try {
       const formData = new FormData();
-      if (screenshot) formData.append("screenshot", screenshot);
-      if (audioBlob) formData.append("audio", audioBlob, "pitch.webm");
-      formData.append("itemName", itemName.trim());
-      formData.append("price", price.trim());
-      formData.append("pitchText", pitchText.trim());
+      if (params.screenshotFile) formData.append("screenshot", params.screenshotFile);
+      if (params.audioFile) formData.append("audio", params.audioFile, "pitch.webm");
+      formData.append("itemName", params.itemNameValue.trim());
+      formData.append("price", params.priceValue.trim());
+      formData.append("pitchText", params.pitchTextValue.trim());
       formData.append("language", language);
       formData.append("persona", persona);
-      formData.append("isSample", String(isSample));
 
       const response = await fetch("/api/evaluate", {
         method: "POST",
@@ -150,6 +145,35 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
     }
   };
 
+  const handleLoadSample = (sample: SampleCart) => {
+    if (isLoading) return;
+    const priceStr = String(sample.price);
+    setScreenshot(null);
+    setAudioBlob(null);
+    setItemName(sample.itemName);
+    setPrice(priceStr);
+    setPitchText(sample.pitchText);
+    setError(null);
+    void submitEvaluation({
+      screenshotFile: null,
+      audioFile: null,
+      itemNameValue: sample.itemName,
+      priceValue: priceStr,
+      pitchTextValue: sample.pitchText,
+    });
+  };
+
+  const handleEvaluate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitEvaluation({
+      screenshotFile: screenshot,
+      audioFile: audioBlob,
+      itemNameValue: itemName,
+      priceValue: price,
+      pitchTextValue: pitchText,
+    });
+  };
+
   const handleWalkAway = (res: EvaluateResponse) => {
     if (res.extractedPrice <= 0) return;
     const key = `${res.extractedItem}-${res.extractedPrice}-${res.verdict}`;
@@ -168,7 +192,7 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
     setSavedResultKey(key);
   };
 
-  const submitBlockedByCooldown = !isSample && !isMockMode && cooldownSeconds > 0;
+  const submitBlockedByCooldown = !isMockMode && cooldownSeconds > 0;
 
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-3.5 py-5 sm:px-6 sm:py-10">
@@ -198,8 +222,8 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
               key={sample.id}
               type="button"
               onClick={() => handleLoadSample(sample)}
-              disabled={isLoading}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-zinc-300/90 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 shadow-xs transition hover:border-zinc-900 hover:bg-zinc-50 disabled:opacity-50"
+              disabled={isLoading || submitBlockedByCooldown}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-zinc-300/90 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 shadow-xs transition hover:border-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span>{sample.shortLabel}</span>
               <span className="tabular-nums text-zinc-500">
@@ -227,34 +251,19 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
         <form onSubmit={handleEvaluate} className="space-y-4 lg:col-span-6">
           <CartInput
             screenshot={screenshot}
-            onScreenshotChange={(file) => {
-              setScreenshot(file);
-              setIsSample(false);
-            }}
+            onScreenshotChange={setScreenshot}
             itemName={itemName}
-            onItemNameChange={(val) => {
-              setItemName(val);
-              setIsSample(false);
-            }}
+            onItemNameChange={setItemName}
             price={price}
-            onPriceChange={(val) => {
-              setPrice(val);
-              setIsSample(false);
-            }}
+            onPriceChange={setPrice}
             disabled={isLoading}
           />
 
           <VoiceRecorder
             audioBlob={audioBlob}
-            onAudioChange={(blob) => {
-              setAudioBlob(blob);
-              if (blob) setIsSample(false);
-            }}
+            onAudioChange={setAudioBlob}
             pitchText={pitchText}
-            onPitchTextChange={(val) => {
-              setPitchText(val);
-              setIsSample(false);
-            }}
+            onPitchTextChange={setPitchText}
             disabled={isLoading}
           />
 

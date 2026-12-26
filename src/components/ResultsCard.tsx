@@ -102,16 +102,21 @@ export function ResultsCard({
     setAudioNote(null);
 
     if (result.audioBase64) {
-      const mimeType = result.audioMimeType || "audio/wav";
+      const mimeType = result.audioMimeType || "audio/mpeg";
       const audio = new Audio(`data:${mimeType};base64,${result.audioBase64}`);
       audioRef.current = audio;
       setIsSpeaking(true);
-      audio.onended = () => setIsSpeaking(false);
+      audio.onended = () => {
+        audioRef.current = null;
+        setIsSpeaking(false);
+      };
       audio.onerror = () => {
+        audioRef.current = null;
         setIsSpeaking(false);
         setAudioNote("Couldn't play the voice clip — tap Play to try again.");
       };
       audio.play().catch(() => {
+        audioRef.current = null;
         setIsSpeaking(false);
         setAudioNote("Browser blocked autoplay — tap Play again.");
       });
