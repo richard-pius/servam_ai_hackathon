@@ -49,7 +49,7 @@ export function checkLiveRateLimit(ip: string, now = Date.now()): RateLimitResul
     return {
       allowed: false,
       retryAfterSeconds,
-      reason: `Wait ${retryAfterSeconds}s before another live Sarvam check, or click Try Sample Cart for an unlimited free demo.`,
+      reason: `Please wait ${retryAfterSeconds}s before checking another cart, or try an example above.`,
     };
   }
 
@@ -61,7 +61,7 @@ export function checkLiveRateLimit(ip: string, now = Date.now()): RateLimitResul
     return {
       allowed: false,
       retryAfterSeconds,
-      reason: `Hourly live demo limit reached (${LIVE_HOURLY_LIMIT}/hr). Try again in ~${waitMinutes} min, or use Try Sample Cart for free.`,
+      reason: `You've reached the hourly check limit (${LIVE_HOURLY_LIMIT}/hr). Try again in ~${waitMinutes} min, or explore an example above.`,
     };
   }
 

@@ -6,9 +6,10 @@ import { ControlsBar } from "@/components/ControlsBar";
 import { ResultsCard } from "@/components/ResultsCard";
 import { SavedVault } from "@/components/SavedVault";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
-import { SAMPLE_CARTS } from "@/lib/samples";
+import { SAMPLE_CARTS, SampleCart } from "@/lib/samples";
 import {
   EvaluateResponse,
+  formatINR,
   Language,
   Persona,
   VaultEntry,
@@ -29,7 +30,6 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
   const [language, setLanguage] = useState<Language>("en");
   const [persona, setPersona] = useState<Persona>("parent");
   const [isSample, setIsSample] = useState(false);
-  const [sampleIndex, setSampleIndex] = useState(0);
 
   const [result, setResult] = useState<EvaluateResponse | null>(null);
   const [savedResultKey, setSavedResultKey] = useState<string | null>(null);
@@ -77,9 +77,7 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
     ? `${result.extractedItem}-${result.extractedPrice}-${result.verdict}`
     : null;
 
-  const handleLoadSample = () => {
-    const sample = SAMPLE_CARTS[sampleIndex % SAMPLE_CARTS.length];
-    setSampleIndex((prev) => prev + 1);
+  const handleLoadSample = (sample: SampleCart) => {
     setScreenshot(null);
     setAudioBlob(null);
     setItemName(sample.itemName);
@@ -106,7 +104,7 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
 
     if (!isSample && !isMockMode && cooldownSeconds > 0) {
       setError(
-        `Wait ${cooldownSeconds}s before another live Sarvam check, or click Try Sample Cart for an unlimited free demo.`
+        `Please wait ${cooldownSeconds}s before checking another cart, or try an example above.`
       );
       return;
     }
@@ -170,23 +168,17 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
     setSavedResultKey(key);
   };
 
-  const nextSampleBadge = SAMPLE_CARTS[sampleIndex % SAMPLE_CARTS.length].badge;
   const submitBlockedByCooldown = !isSample && !isMockMode && cooldownSeconds > 0;
 
   return (
-    <main className="mx-auto max-w-5xl px-3.5 py-5 sm:px-6 sm:py-10">
+    <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-3.5 py-5 sm:px-6 sm:py-10">
       {/* Header */}
       <header className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/80 px-3 py-1 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200/80">
               <span>Powered by Sarvam AI</span>
             </span>
-            {isMockMode && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-200/80 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 ring-1 ring-zinc-300/70">
-                Demo Mode
-              </span>
-            )}
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl">
             Impulse-Buy Bouncer
@@ -197,18 +189,25 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLoadSample}
-          disabled={isLoading}
-          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-900 shadow-xs transition hover:border-zinc-900 hover:bg-zinc-50 disabled:opacity-50 sm:w-auto"
-        >
-          <span aria-hidden="true">⚡</span>
-          <span>Try Sample Swiggy/Amazon Cart</span>
-          <span className="text-[10px] font-medium text-zinc-500">
-            ({nextSampleBadge.split(" ")[0]})
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+          <span className="text-[11px] font-medium text-zinc-500">
+            Try an example:
           </span>
-        </button>
+          {SAMPLE_CARTS.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              onClick={() => handleLoadSample(sample)}
+              disabled={isLoading}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-zinc-300/90 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 shadow-xs transition hover:border-zinc-900 hover:bg-zinc-50 disabled:opacity-50"
+            >
+              <span>{sample.shortLabel}</span>
+              <span className="tabular-nums text-zinc-500">
+                {formatINR(sample.price)}
+              </span>
+            </button>
+          ))}
+        </div>
       </header>
 
       {/* Saved Vault banner */}
@@ -270,19 +269,17 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
           <button
             type="submit"
             disabled={isLoading || submitBlockedByCooldown}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading
               ? "Checking Your Impulse…"
               : submitBlockedByCooldown
-                ? `Cooldown (${cooldownSeconds}s) — or Try Sample Cart`
-                : isSample
-                  ? "Face the Bouncer (Free Sample)"
-                  : "Face the Bouncer"}
+                ? `Please wait (${cooldownSeconds}s)`
+                : "Face the Bouncer"}
           </button>
         </form>
 
-        <div className="lg:sticky lg:top-6 lg:col-span-6">
+        <div className="min-w-0 lg:sticky lg:top-6 lg:col-span-6">
           <ResultsCard
             result={result}
             isLoading={isLoading}
@@ -294,6 +291,19 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
           />
         </div>
       </div>
+
+      {/* Footer */}
+      <footer className="mt-8 border-t border-zinc-200/80 pt-5 sm:mt-10">
+        <div className="flex flex-col items-start justify-between gap-2 text-xs text-zinc-500 sm:flex-row sm:items-center">
+          <p className="max-w-lg leading-relaxed">
+            Your cart screenshots and voice notes are processed in real time and
+            never stored.
+          </p>
+          <p className="shrink-0 font-medium text-zinc-600">
+            Powered by Sarvam AI
+          </p>
+        </div>
+      </footer>
     </main>
   );
 }

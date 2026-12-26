@@ -146,7 +146,7 @@ export function VoiceRecorder({
             <button
               type="button"
               onClick={stopRecording}
-              className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
             >
               <span className="h-2.5 w-2.5 animate-pulse rounded-xs bg-white" />
               Stop Recording ({remaining}s left)
@@ -156,7 +156,7 @@ export function VoiceRecorder({
               type="button"
               disabled={disabled}
               onClick={startRecording}
-              className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-zinc-800 disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-zinc-800 disabled:opacity-50"
             >
               <svg
                 className="h-3.5 w-3.5"
@@ -224,7 +224,7 @@ export function VoiceRecorder({
           htmlFor="pitch-text-input"
           className="mb-1 block text-xs font-medium text-zinc-700"
         >
-          Text Fallback (for quick testing)
+          Or type your excuse
         </label>
         <textarea
           id="pitch-text-input"

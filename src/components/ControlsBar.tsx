@@ -44,7 +44,7 @@ export function ControlsBar({
                 aria-checked={active}
                 disabled={disabled}
                 onClick={() => onLanguageChange(opt.id)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
+                className={`min-h-[36px] rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
                   active
                     ? "bg-zinc-900 text-white shadow-xs"
                     : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"

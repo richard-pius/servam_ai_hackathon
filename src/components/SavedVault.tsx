@@ -35,7 +35,7 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
           </div>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
-              Saved Vault (localStorage)
+              Saved Vault
             </p>
             <p className="text-lg font-extrabold leading-tight text-emerald-950">
               {formatINR(totalSaved)}{" "}
@@ -81,7 +81,7 @@ export function SavedVault({ entries, onRemove, onClearAll }: SavedVaultProps) {
                     type="button"
                     onClick={() => onRemove(entry.id)}
                     aria-label={`Remove ${entry.item}`}
-                    className="text-zinc-400 transition hover:text-rose-600"
+                    className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600"
                   >
                     ✕
                   </button>

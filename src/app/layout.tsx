@@ -8,10 +8,25 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const APP_TITLE = "Impulse-Buy Bouncer — Think Before You Pay";
+const APP_DESCRIPTION =
+  "Upload a Zomato, Swiggy, Amazon, or Myntra cart and pitch why you need it. Get calibrated impulse scores and a witty 2-sentence verdict in your language.";
+
 export const metadata: Metadata = {
-  title: "Impulse-Buy Bouncer — Think Before You Pay",
-  description:
-    "Upload a Zomato, Swiggy, Amazon, or Myntra cart and pitch why you need it. Get calibrated Sarvam Prism scores and a witty 2-sentence verdict in your language.",
+  title: APP_TITLE,
+  description: APP_DESCRIPTION,
+  openGraph: {
+    title: APP_TITLE,
+    description: APP_DESCRIPTION,
+    type: "website",
+    siteName: "Impulse-Buy Bouncer",
+    locale: "en_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: APP_TITLE,
+    description: APP_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({

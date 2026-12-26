@@ -7,7 +7,6 @@ import {
   getLanguageBcp47,
   PRISM_CATEGORIES,
   PrismCategory,
-  TTS_MAX_CHARS,
 } from "@/lib/types";
 
 interface ResultsCardProps {
@@ -26,11 +25,29 @@ const CATEGORY_STYLES: Record<PrismCategory, { bar: string; text: string }> = {
 };
 
 const LOADING_STEPS = [
-  "Reading cart...",
-  "Listening to pitch...",
-  "Scoring with Prism...",
-  "Generating voice verdict...",
+  "Reading cart…",
+  "Listening to pitch…",
+  "Scoring impulse…",
+  "Preparing voice verdict…",
 ];
+
+const EMPTY_STATE_STEPS = [
+  {
+    step: "1",
+    title: "Add your cart",
+    detail: "Drop a screenshot or enter the item and price.",
+  },
+  {
+    step: "2",
+    title: "Pitch your excuse",
+    detail: "Record a quick 15-second voice note or type it.",
+  },
+  {
+    step: "3",
+    title: "Get a reality check",
+    detail: "See your impulse score and hear a 2-sentence verdict.",
+  },
+] as const;
 
 export function ResultsCard({
   result,
@@ -92,11 +109,11 @@ export function ResultsCard({
       audio.onended = () => setIsSpeaking(false);
       audio.onerror = () => {
         setIsSpeaking(false);
-        setAudioNote("Could not play returned audio clip.");
+        setAudioNote("Couldn't play the voice clip — tap Play to try again.");
       };
       audio.play().catch(() => {
         setIsSpeaking(false);
-        setAudioNote("Browser blocked autoplay. Click play again.");
+        setAudioNote("Browser blocked autoplay — tap Play again.");
       });
       return;
     }
@@ -117,11 +134,7 @@ export function ResultsCard({
 
     window.speechSynthesis.cancel();
     setIsSpeaking(true);
-    setAudioNote(
-      result.mode === "live"
-        ? "Using browser voice fallback (Bulbul TTS unavailable)."
-        : "Mock preview using browser voice."
-    );
+    setAudioNote("Using device voice for playback.");
     window.speechSynthesis.speak(utterance);
   };
 
@@ -192,32 +205,51 @@ export function ResultsCard({
 
   if (!result) {
     return (
-      <div className="flex min-h-[380px] flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white/70 p-8 text-center">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-          <svg
-            className="h-6 w-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <path d="M9 12l2 2 4-4" />
-          </svg>
+      <div className="flex min-h-[340px] flex-col justify-center rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm sm:min-h-[380px] sm:p-7">
+        <div className="mb-5 flex flex-col items-center text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+            <svg
+              className="h-6 w-6"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </div>
+          <h3 className="text-base font-bold tracking-tight text-zinc-900">
+            Think before you hit Pay
+          </h3>
+          <p className="mt-1 max-w-xs text-xs leading-relaxed text-zinc-500">
+            Your reality check appears here in three quick steps.
+          </p>
         </div>
-        <h3 className="text-base font-semibold text-zinc-900">
-          Ready to bounce your next impulse buy
-        </h3>
-        <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-zinc-500">
-          Upload a cart screenshot or hit{" "}
-          <span className="font-semibold text-zinc-700">
-            Try Sample Swiggy/Amazon Cart
-          </span>{" "}
-          to see calibrated Sarvam Prism scores and a witty 2-sentence verdict.
-        </p>
+
+        <ol className="mx-auto w-full max-w-sm space-y-2.5">
+          {EMPTY_STATE_STEPS.map((item) => (
+            <li
+              key={item.step}
+              className="flex items-start gap-3 rounded-xl border border-zinc-100 bg-zinc-50/80 px-3.5 py-3"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
+                {item.step}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-zinc-900">
+                  {item.title}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">
+                  {item.detail}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     );
   }
@@ -230,6 +262,12 @@ export function ResultsCard({
         : "bg-emerald-100 text-emerald-800 ring-emerald-200";
 
   const hasValidPrice = result.extractedPrice > 0;
+  const sourceLabel =
+    result.source === "screenshot"
+      ? "From screenshot"
+      : result.source === "sample"
+        ? "Example cart"
+        : "Manual entry";
 
   return (
     <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
@@ -237,14 +275,11 @@ export function ResultsCard({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4">
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600">
-              {result.mode === "mock" ? "Mock Verdict" : "Live Sarvam"}
-            </span>
-            <span className="text-[11px] text-zinc-400 capitalize">
-              Source: {result.source}
+            <span className="text-[11px] font-medium text-zinc-500">
+              {sourceLabel}
             </span>
           </div>
-          <h3 className="text-base font-bold leading-snug text-zinc-900">
+          <h3 className="break-words text-base font-bold leading-snug text-zinc-900">
             {result.extractedItem}
           </h3>
           {hasValidPrice ? (
@@ -274,16 +309,18 @@ export function ResultsCard({
       {result.warnings && result.warnings.length > 0 && (
         <div className="mt-4 mb-1 space-y-1 rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
           {result.warnings.map((warning, idx) => (
-            <p key={idx}>Note: {warning}</p>
+            <p key={idx} className="break-words">
+              {warning}
+            </p>
           ))}
         </div>
       )}
 
-      {/* 4 Sarvam Prism Probability Bars */}
+      {/* Impulse Breakdown */}
       <div className="py-4">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            Sarvam Prism Probabilities
+            Impulse Breakdown
           </h4>
           <span className="text-xs font-medium text-zinc-700">
             Top: {result.topCategory}
@@ -329,28 +366,30 @@ export function ResultsCard({
           <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">
             {result.persona === "parent" ? "Strict Desi Parent" : "Practical Friend"} says
           </span>
-          <span className="tabular-nums text-[10px] font-medium text-amber-700/80">
-            {result.verdict.length} / {TTS_MAX_CHARS} chars
-          </span>
         </div>
-        <p className="text-sm font-medium leading-relaxed text-zinc-900">
+        <p className="break-words text-sm font-medium leading-relaxed text-zinc-900">
           &ldquo;{result.verdict}&rdquo;
         </p>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
+            aria-pressed={isSpeaking}
             onClick={handlePlayAudio}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-xs transition ${
               isSpeaking
-                ? "bg-amber-700 text-white"
+                ? "bg-amber-700 text-white hover:bg-amber-800"
                 : "bg-zinc-900 text-white hover:bg-zinc-800"
             }`}
           >
             {isSpeaking ? (
               <>
-                <span className="h-2 w-2 rounded-xs bg-white" />
-                Stop Audio
+                <span className="flex items-end gap-0.5" aria-hidden="true">
+                  <span className="h-2 w-0.5 animate-pulse rounded-full bg-white" />
+                  <span className="h-3.5 w-0.5 animate-pulse rounded-full bg-white [animation-delay:120ms]" />
+                  <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-white [animation-delay:240ms]" />
+                </span>
+                <span>Playing · Stop</span>
               </>
             ) : (
               <>
@@ -367,7 +406,7 @@ export function ResultsCard({
                   <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                   <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                 </svg>
-                Play Verdict Audio
+                <span>Play Verdict Audio</span>
               </>
             )}
           </button>
@@ -382,7 +421,7 @@ export function ResultsCard({
         type="button"
         disabled={alreadySaved || !hasValidPrice}
         onClick={() => onWalkAway(result)}
-        className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+        className={`mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
           alreadySaved
             ? "cursor-default bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
             : !hasValidPrice
@@ -392,7 +431,7 @@ export function ResultsCard({
       >
         {hasValidPrice && (
           <svg
-            className="h-4 w-4"
+            className="h-4 w-4 shrink-0"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -404,15 +443,17 @@ export function ResultsCard({
             <polyline points="20 6 9 17 4 12" />
           </svg>
         )}
-        {!hasValidPrice
-          ? "Enter price manually to add to Saved Vault"
-          : alreadySaved
-            ? `Added ${formatINR(result.extractedPrice)} to Saved Vault`
-            : `I Walked Away (+${formatINR(result.extractedPrice)} to Saved Vault)`}
+        <span className="text-center">
+          {!hasValidPrice
+            ? "Enter price manually to add to Saved Vault"
+            : alreadySaved
+              ? `Added ${formatINR(result.extractedPrice)} to Saved Vault`
+              : `I Walked Away (+${formatINR(result.extractedPrice)} to Saved Vault)`}
+        </span>
       </button>
 
       {/* Pitch echo */}
-      <p className="mt-3 text-[11px] text-zinc-400">
+      <p className="mt-3 break-words text-[11px] text-zinc-400">
         Pitch analyzed: &ldquo;{result.transcriptEn}&rdquo;
       </p>
     </div>

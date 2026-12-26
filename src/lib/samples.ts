@@ -1,5 +1,6 @@
 import {
   EvaluateResponse,
+  formatINR,
   Language,
   Persona,
   PRISM_CATEGORIES,
@@ -9,6 +10,7 @@ import {
 
 export interface SampleCart {
   id: "swiggy" | "amazon";
+  shortLabel: string;
   badge: string;
   itemName: string;
   price: number;
@@ -18,6 +20,7 @@ export interface SampleCart {
 export const SAMPLE_CARTS: readonly SampleCart[] = [
   {
     id: "swiggy",
+    shortLabel: "Swiggy",
     badge: "Swiggy Late-Night Cart",
     itemName: "Loaded Cheese Burst Pizza + Garlic Bread",
     price: 649,
@@ -26,6 +29,7 @@ export const SAMPLE_CARTS: readonly SampleCart[] = [
   },
   {
     id: "amazon",
+    shortLabel: "Amazon",
     badge: "Amazon Impulse Cart",
     itemName: "Limited-Edition RGB Mechanical Keycaps",
     price: 2499,
@@ -151,7 +155,7 @@ function buildVerdict(
 ): string {
   const coffees = Math.max(2, Math.round(price / 35));
   const sipUnits = Math.max(1, Math.round(price / 500));
-  const p = `₹${price.toLocaleString("en-IN")}`;
+  const p = formatINR(price);
 
   if (topCategory === "Genuine Need" || topCategory === "Budget Safe") {
     const safeVerdicts: Record<Language, Record<Persona, string>> = {

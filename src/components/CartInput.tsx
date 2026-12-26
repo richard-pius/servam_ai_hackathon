@@ -122,7 +122,7 @@ export function CartInput({
         {isCompressing ? (
           <div className="flex items-center justify-center gap-2.5 p-5 text-xs font-medium text-zinc-600">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800" />
-            <span>Compressing screenshot for faster upload…</span>
+            <span>Optimizing screenshot…</span>
           </div>
         ) : screenshot ? (
           <div className="flex items-center gap-3 p-3">
@@ -142,7 +142,7 @@ export function CartInput({
                 {screenshot.name}
               </p>
               <p className="text-xs text-zinc-500">
-                {formatBytes(screenshot.size)} · Ready to parse
+                {formatBytes(screenshot.size)} · Ready to check
               </p>
               {sizeNote && (
                 <p
@@ -164,7 +164,7 @@ export function CartInput({
                 setSizeNote(null);
                 if (inputRef.current) inputRef.current.value = "";
               }}
-              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
+              className="min-h-[36px] shrink-0 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
             >
               Remove
             </button>
@@ -194,7 +194,7 @@ export function CartInput({
               Drop Zomato, Swiggy, Amazon, or Myntra screenshot
             </span>
             <span className="mt-0.5 text-xs text-zinc-500">
-              PNG, JPG, or PDF · auto-resized for fast OCR
+              PNG, JPG, or PDF · automatically optimized
             </span>
           </label>
         )}

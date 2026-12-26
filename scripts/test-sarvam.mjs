@@ -32,8 +32,9 @@ const payload = {
         "Item: Loaded Cheese Burst Pizza + Garlic Bread (₹649). Excuse: It's 11:30 PM and I feel like I deserve a treat.",
     },
   ],
+  reasoning_effort: "none",
   temperature: 0.7,
-  max_tokens: 180,
+  max_tokens: 300,
 };
 
 const startedAt = Date.now();

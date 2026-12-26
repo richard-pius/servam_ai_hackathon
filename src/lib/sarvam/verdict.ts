@@ -1,5 +1,5 @@
 import { capVerdict } from "@/lib/samples";
-import { Language, Persona, PrismCategory } from "@/lib/types";
+import { formatINR, Language, Persona, PrismCategory } from "@/lib/types";
 import { SarvamApiError, sarvamFetch } from "./client";
 
 interface ChatCompletionResponse {
@@ -45,8 +45,7 @@ export async function generateVerdict(params: {
   language: Language;
   persona: Persona;
 }): Promise<string> {
-  const priceDisplay =
-    params.price > 0 ? `₹${params.price.toLocaleString("en-IN")}` : "this amount";
+  const priceDisplay = params.price > 0 ? formatINR(params.price) : "this amount";
   const coffees = params.price > 0 ? Math.max(2, Math.round(params.price / 35)) : 10;
 
   const systemPrompt = [
