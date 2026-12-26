@@ -3,5 +3,8 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export function GET() {
-  return NextResponse.json({ status: "ok", products: 5 }, { status: 200 });
+  return NextResponse.json(
+    { status: "ok", products: 6, languages: 10 },
+    { status: 200 }
+  );
 }

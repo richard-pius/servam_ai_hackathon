@@ -35,25 +35,43 @@ function pruneOldRecords(now: number): void {
   }
 }
 
-export function checkLiveRateLimit(ip: string, now = Date.now()): RateLimitResult {
+export interface RateLimitOptions {
+  bucket?: string;
+  cooldownMs?: number;
+  hourlyLimit?: number;
+}
+
+export function checkLiveRateLimit(
+  ip: string,
+  now = Date.now(),
+  options: RateLimitOptions = {}
+): RateLimitResult {
   pruneOldRecords(now);
 
-  const existing = clients.get(ip);
+  const bucket = options.bucket ?? "evaluate";
+  const cooldownMs = options.cooldownMs ?? LIVE_COOLDOWN_MS;
+  const hourlyLimit = options.hourlyLimit ?? LIVE_HOURLY_LIMIT;
+  const key = `${bucket}:${ip}`;
+
+  const existing = clients.get(key);
   const recentTimestamps = existing
     ? existing.timestamps.filter((ts) => now - ts < HOUR_WINDOW_MS)
     : [];
 
-  if (existing && now - existing.lastRequestAt < LIVE_COOLDOWN_MS) {
-    const remainingMs = LIVE_COOLDOWN_MS - (now - existing.lastRequestAt);
+  if (existing && now - existing.lastRequestAt < cooldownMs) {
+    const remainingMs = cooldownMs - (now - existing.lastRequestAt);
     const retryAfterSeconds = Math.max(1, Math.ceil(remainingMs / 1000));
     return {
       allowed: false,
       retryAfterSeconds,
-      reason: `Please wait ${retryAfterSeconds}s before checking another cart, or try an example above.`,
+      reason:
+        bucket === "translate"
+          ? `Please wait ${retryAfterSeconds}s before translating again.`
+          : `Please wait ${retryAfterSeconds}s before checking another cart, or try an example above.`,
     };
   }
 
-  if (recentTimestamps.length >= LIVE_HOURLY_LIMIT) {
+  if (recentTimestamps.length >= hourlyLimit) {
     const oldest = recentTimestamps[0] ?? now;
     const remainingMs = HOUR_WINDOW_MS - (now - oldest);
     const retryAfterSeconds = Math.max(60, Math.ceil(remainingMs / 1000));
@@ -61,12 +79,15 @@ export function checkLiveRateLimit(ip: string, now = Date.now()): RateLimitResul
     return {
       allowed: false,
       retryAfterSeconds,
-      reason: `You've reached the hourly check limit (${LIVE_HOURLY_LIMIT}/hr). Try again in ~${waitMinutes} min, or explore an example above.`,
+      reason:
+        bucket === "translate"
+          ? `You've reached the hourly translation limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
+          : `You've reached the hourly check limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min, or explore an example above.`,
     };
   }
 
   recentTimestamps.push(now);
-  clients.set(ip, {
+  clients.set(key, {
     lastRequestAt: now,
     timestamps: recentTimestamps,
   });

@@ -1,4 +1,16 @@
-export type Language = "en" | "hi" | "hinglish" | "ml" | "ta";
+export type Language =
+  | "en"
+  | "hi"
+  | "hinglish"
+  | "ml"
+  | "ta"
+  | "te"
+  | "kn"
+  | "bn"
+  | "mr"
+  | "gu"
+  | "pa"
+  | "od";
 
 export type Persona = "parent" | "friend";
 
@@ -32,7 +44,25 @@ export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
   { id: "hinglish", label: "Hinglish", nativeLabel: "Hinglish", bcp47: "en-IN" },
   { id: "ml", label: "Malayalam", nativeLabel: "മലയാളം", bcp47: "ml-IN" },
   { id: "ta", label: "Tamil", nativeLabel: "தமிழ்", bcp47: "ta-IN" },
+  { id: "te", label: "Telugu", nativeLabel: "తెలుగు", bcp47: "te-IN" },
+  { id: "kn", label: "Kannada", nativeLabel: "ಕನ್ನಡ", bcp47: "kn-IN" },
+  { id: "bn", label: "Bengali", nativeLabel: "বাংলা", bcp47: "bn-IN" },
+  { id: "mr", label: "Marathi", nativeLabel: "मराठी", bcp47: "mr-IN" },
+  { id: "gu", label: "Gujarati", nativeLabel: "ગુજરાતી", bcp47: "gu-IN" },
+  { id: "pa", label: "Punjabi", nativeLabel: "ਪੰਜਾਬੀ", bcp47: "pa-IN" },
+  { id: "od", label: "Odia", nativeLabel: "ଓଡ଼ିଆ", bcp47: "od-IN" },
 ] as const;
+
+export const QUICK_LANGUAGE_IDS: readonly Language[] = [
+  "en",
+  "hi",
+  "hinglish",
+  "ml",
+  "ta",
+] as const;
+
+export const TRANSLATE_TARGET_OPTIONS: readonly LanguageOption[] =
+  LANGUAGE_OPTIONS.filter((opt) => opt.id !== "hinglish");
 
 export interface PersonaOption {
   id: Persona;
@@ -82,11 +112,8 @@ export interface VaultEntry {
 
 export function isLanguage(value: unknown): value is Language {
   return (
-    value === "en" ||
-    value === "hi" ||
-    value === "hinglish" ||
-    value === "ml" ||
-    value === "ta"
+    typeof value === "string" &&
+    LANGUAGE_OPTIONS.some((opt) => opt.id === value)
   );
 }
 
@@ -107,6 +134,11 @@ export function getLanguageBcp47(language: Language): string {
 }
 
 export function getSarvamTtsLang(language: Language): string {
+  if (language === "hinglish") return "hi-IN";
+  return getLanguageBcp47(language);
+}
+
+export function getSarvamTranslateLang(language: Language): string {
   if (language === "hinglish") return "hi-IN";
   return getLanguageBcp47(language);
 }

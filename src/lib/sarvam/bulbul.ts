@@ -11,6 +11,20 @@ export interface BulbulResult {
   mimeType: string;
 }
 
+const BULBUL_SUPPORTED_LANGS = new Set([
+  "en-IN",
+  "hi-IN",
+  "ml-IN",
+  "ta-IN",
+  "te-IN",
+  "kn-IN",
+  "bn-IN",
+  "mr-IN",
+  "gu-IN",
+  "pa-IN",
+  "od-IN",
+]);
+
 export async function synthesizeSpeech(
   text: string,
   language: Language
@@ -21,11 +35,13 @@ export async function synthesizeSpeech(
     throw new SarvamApiError("Bulbul TTS", "Cannot synthesize empty verdict text.", 400);
   }
 
+  const mappedLang = getSarvamTtsLang(language);
+  const languageCode = BULBUL_SUPPORTED_LANGS.has(mappedLang) ? mappedLang : "en-IN";
   const overrideSpeaker = process.env.SARVAM_TTS_SPEAKER?.trim();
 
   const payload: Record<string, unknown> = {
     text: cappedText,
-    language_code: getSarvamTtsLang(language),
+    language_code: languageCode,
     model: "bulbul:v4-flash",
     output_audio_codec: "mp3",
     enable_preprocessing: true,

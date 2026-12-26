@@ -207,6 +207,47 @@ export async function parseCartScreenshot(
   return parsedText;
 }
 
+function isNoiseLine(line: string): boolean {
+  if (line.length < 4 || line.length > 90) return true;
+  // Must contain at least two letters (skips clocks, prices, table dividers, symbols).
+  const letterCount = (line.match(/\p{L}/gu) ?? []).length;
+  if (letterCount < 2) return true;
+
+  // Timestamps / clocks (e.g., "8:25", "12:30 PM").
+  if (/^\d{1,2}:\d{2}(?:\s*(?:am|pm))?$/i.test(line)) return true;
+  // Battery percentages (e.g., "85%").
+  if (/^\d{1,3}%$/.test(line)) return true;
+  // Pure price lines (e.g., "₹649", "Rs. 1,299").
+  if (/^(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?$/i.test(line)) return true;
+  // Status-bar lines combining clocks, battery, signal, network, carrier, or speeds.
+  if (
+    /^(?:\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,3}%|\d+(?:\.\d+)?\s*(?:kb|mb|b)\/s|5g\+?|4g\+?|3g|2g|lte|volte|vonr|vo\s*wifi|wi-?fi|jio|airtel|vodafone|vi|bsnl|sim\s*\d?|hd|nfc|•|·|\||\/|-|\s)+$/i.test(
+      line
+    )
+  ) {
+    return true;
+  }
+  // Network/carrier labels with extra punctuation (e.g., "Jio True 5G", "Airtel 5G").
+  if (/^(?:jio|airtel|bsnl|vi)\s*(?:true\s*)?(?:5g|4g|lte|volte)\+?$/i.test(line)) {
+    return true;
+  }
+  // Cart/app chrome labels rather than product names.
+  if (
+    /^(?:subtotal|total|grand total|to pay|delivery|taxes|gst|my cart|your cart|checkout|my bag|apply coupon|coupons|bill details|bill summary|order summary|price details|free delivery|place order|proceed to|pay now|deliver to|items in cart|view cart)\b/i.test(
+      line
+    ) ||
+    /^(?:cart|bag|continue|search|address|back|menu|help|save|more|edit|home|shop|close|cancel|done)$/i.test(
+      line
+    )
+  ) {
+    return true;
+  }
+  // Very short single non-product tokens (e.g., "Add", "Qty", "OFF", "Pay").
+  if (!/\s/.test(line) && line.length <= 3 && !/\d/.test(line)) return true;
+
+  return false;
+}
+
 export function extractCartDetails(
   parsedText: string,
   fallbackItem: string,
@@ -239,15 +280,14 @@ export function extractCartDetails(
   if (!detectedItem && parsedText) {
     const candidate = parsedText
       .split(/\r?\n/)
-      .map((line) => line.replace(/^[#*\-\s>|]+/, "").trim())
-      .find(
-        (line) =>
-          line.length >= 4 &&
-          line.length <= 90 &&
-          !/^(subtotal|total|grand total|to pay|delivery|taxes|gst|cart|checkout|bag|apply coupon)/i.test(
-            line
-          )
-      );
+      .map((line) =>
+        line
+          .replace(/^[#*\-\s>|]+/, "")
+          .replace(/\*\*|__|\|/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+      )
+      .find((line) => !isNoiseLine(line));
     detectedItem = candidate ? candidate.slice(0, 80) : "Screenshot Cart Item";
   }
 

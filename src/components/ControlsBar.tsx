@@ -5,6 +5,7 @@ import {
   Language,
   PERSONA_OPTIONS,
   Persona,
+  QUICK_LANGUAGE_IDS,
 } from "@/lib/types";
 
 interface ControlsBarProps {
@@ -22,6 +23,14 @@ export function ControlsBar({
   onPersonaChange,
   disabled = false,
 }: ControlsBarProps) {
+  const quickOptions = LANGUAGE_OPTIONS.filter((opt) =>
+    QUICK_LANGUAGE_IDS.includes(opt.id)
+  );
+  const moreOptions = LANGUAGE_OPTIONS.filter(
+    (opt) => !QUICK_LANGUAGE_IDS.includes(opt.id)
+  );
+  const selectedMore = moreOptions.some((opt) => opt.id === language);
+
   return (
     <section className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:p-5">
       <h2 className="mb-3 text-sm font-semibold tracking-tight text-zinc-900">
@@ -30,11 +39,16 @@ export function ControlsBar({
 
       {/* Language selector */}
       <div className="mb-4">
-        <span className="mb-1.5 block text-xs font-medium text-zinc-600">
-          Verdict Language
-        </span>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Verdict language">
-          {LANGUAGE_OPTIONS.map((opt) => {
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-zinc-600">
+            Verdict Language
+          </span>
+          <span className="text-[11px] text-zinc-400">
+            10 Indian languages + English
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Verdict language">
+          {quickOptions.map((opt) => {
             const active = language === opt.id;
             return (
               <button
@@ -59,6 +73,37 @@ export function ControlsBar({
               </button>
             );
           })}
+
+          <label className="sr-only" htmlFor="more-languages-select">
+            More Indian languages
+          </label>
+          <select
+            id="more-languages-select"
+            disabled={disabled}
+            value={selectedMore ? language : ""}
+            onChange={(e) => {
+              const next = e.target.value as Language;
+              if (next) onLanguageChange(next);
+            }}
+            className={`min-h-[36px] rounded-full px-3 py-1.5 pr-7 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-zinc-900/15 disabled:opacity-50 ${
+              selectedMore
+                ? "bg-zinc-900 text-white shadow-xs"
+                : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
+            }`}
+          >
+            <option value="" className="bg-white text-zinc-700">
+              More languages
+            </option>
+            {moreOptions.map((opt) => (
+              <option
+                key={opt.id}
+                value={opt.id}
+                className="bg-white text-zinc-900"
+              >
+                {opt.label} · {opt.nativeLabel}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

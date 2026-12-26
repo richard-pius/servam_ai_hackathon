@@ -2,11 +2,12 @@
 
 > **Pause before you pay.** Built for the **Sarvam AI Year-End Hackathon**.
 
-Upload a Zomato, Swiggy, Amazon, or Myntra cart screenshot (or enter item + price), record a 15-second voice pitch in an Indian language (**English, Hindi, Hinglish, Malayalam, or Tamil**), and get calibrated impulse probabilities plus a witty 2-sentence spoken verdict before you hit *Pay*.
+Upload a Zomato, Swiggy, Amazon, or Myntra cart screenshot (or enter item + price), record a 15-second voice pitch or type it in any of **10 Indian languages** (plus **English & Hinglish**), and get calibrated impulse probabilities plus a witty 2-sentence spoken verdict before you hit *Pay*.
 
 ## Links
 
 - **Live Demo (Vercel):** `https://servam-ai-hackathon-nu.vercel.app/`
+- **Health Endpoint:** `GET /api/health` → `{ "status": "ok", "products": 6, "languages": 10 }`
 - **Demo Video:** `https://servam-ai-hackathon-nu.vercel.app/`
 
 ---
@@ -24,12 +25,15 @@ flowchart LR
     UI["Next.js Client UI<br/>(compressImage + MediaRecorder + localStorage Vault)"] -->|"POST /api/evaluate"| API["Server Route (Node.js runtime, maxDuration=60)"]
     API -->|"MOCK_MODE=true or isSample=true"| MOCK["Cached Mock Evaluator (0 credits)"]
     API -->|"Live (after 10s per-IP cooldown)"| S1["1. Document AI Parse"]
-    API -->|"Concurrent"| S2["2. Saaras v4 STT Translate"]
+    API -->|"Voice pitch"| S2["2. Saaras v4 STT Translate"]
+    API -->|"Non-English / Indic text pitch"| S6["6. Mayura Translate (mayura:v1)"]
     S1 -->|"Cart text + item/₹"| S3["3. Sarvam Prism (/v2/systemone)"]
     S2 -->|"English pitch"| S3
+    S6 -->|"English pitch"| S3
     S3 -->|"4 calibrated probs + 1–5 score"| S4["4. Sarvam 105B (reasoning_effort: none)"]
     S4 -->|"2-sentence verdict (<=250 chars)"| S5["5. Bulbul v4 Flash TTS (MP3)"]
     S5 -->|"JSON + audioBase64"| UI
+    UI -->|"On-demand verdict translate"| T["POST /api/translate (Mayura v1)"]
 ```
 
 ---
@@ -44,9 +48,27 @@ All Sarvam API calls run **strictly server-side** inside Next.js API routes.
 | **Saaras (STT Translate)** | `POST /speech-to-text` (`saaras:v4`, `mode: "translate"`) | Transcribes & translates the 15s MediaRecorder voice pitch into clean English text | [src/lib/sarvam/saaras.ts](src/lib/sarvam/saaras.ts) |
 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Single text-only request with one `choice` question (4 categories) + one 1–5 `score` question | [src/lib/sarvam/prism.ts](src/lib/sarvam/prism.ts) |
 | **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`, `reasoning_effort: "none"`, `max_tokens: 300`) | Generates a punchy 2-sentence verdict in the user's selected language & persona | [src/lib/sarvam/verdict.ts](src/lib/sarvam/verdict.ts) |
-| **Bulbul v4 Flash** | `POST /text-to-speech` (`bulbul:v4-flash`, `output_audio_codec: "mp3"`, `enable_preprocessing: true`) | Converts the capped (`<= 250` chars) verdict into playable MP3 audio (`audioBase64`) | [src/lib/sarvam/bulbul.ts](src/lib/sarvam/bulbul.ts) |
+| **Bulbul v4 Flash** | `POST /text-to-speech` (`bulbul:v4-flash`, `output_audio_codec: "mp3"`, `enable_preprocessing: true`) | Converts the capped (`<= 250` chars) verdict into playable MP3 audio (`audioBase64`) across all 10 Indian languages + `en-IN` | [src/lib/sarvam/bulbul.ts](src/lib/sarvam/bulbul.ts) |
+| **Mayura / Sarvam Translate** | `POST /translate` (`mayura:v1`, `mode: "modern-colloquial"`) | Auto-translates typed non-English/Indic pitches into English before Prism scoring, and powers on-demand verdict translation | [src/lib/sarvam/mayura.ts](src/lib/sarvam/mayura.ts), [src/app/api/translate/route.ts](src/app/api/translate/route.ts) |
 
 Orchestration & shared auth/timeout client: [src/app/api/evaluate/route.ts](src/app/api/evaluate/route.ts) and [src/lib/sarvam/client.ts](src/lib/sarvam/client.ts).
+
+### Supported Languages (10 Indian Languages + English & Hinglish)
+
+| Language | Script | BCP-47 Code |
+| --- | --- | --- |
+| Hindi | हिन्दी | `hi-IN` |
+| Malayalam | മലയാളം | `ml-IN` |
+| Tamil | தமிழ் | `ta-IN` |
+| Telugu | తెలుగు | `te-IN` |
+| Kannada | ಕನ್ನಡ | `kn-IN` |
+| Bengali | বাংলা | `bn-IN` |
+| Marathi | मराठी | `mr-IN` |
+| Gujarati | ગુજરાતી | `gu-IN` |
+| Punjabi | ਪੰਜਾਬੀ | `pa-IN` |
+| Odia | ଓଡ଼ିଆ | `od-IN` |
+| English (India) | English | `en-IN` |
+| Hinglish | Roman Hindi-English | `en-IN` (UI) / `hi-IN` (TTS & Translate) |
 
 ---
 

@@ -7,6 +7,7 @@ import {
   extractCartDetails,
   parseCartScreenshot,
 } from "@/lib/sarvam/documentAi";
+import { hasNonAsciiScript, translateText } from "@/lib/sarvam/mayura";
 import { scoreWithPrism } from "@/lib/sarvam/prism";
 import { translatePitchAudio } from "@/lib/sarvam/saaras";
 import { generateVerdict } from "@/lib/sarvam/verdict";
@@ -170,7 +171,7 @@ export async function POST(req: NextRequest) {
 
   const warnings: string[] = [];
 
-  // Steps 1 & 2 (concurrent): Document AI Parse (optional) + Saaras STT Translate (optional).
+  // Steps 1 & 2 (concurrent): Document AI Parse (optional) + Saaras STT or Mayura Translate (optional).
   let parsedCartText = "";
   let screenshotFailed = false;
   let transcriptEn = payload.pitchText;
@@ -194,6 +195,11 @@ export async function POST(req: NextRequest) {
         })
     : Promise.resolve();
 
+  const shouldMayuraTranslate =
+    !payload.audioFile &&
+    payload.pitchText.length > 0 &&
+    (hasNonAsciiScript(payload.pitchText) || payload.language !== "en");
+
   const sttTask = payload.audioFile
     ? translatePitchAudio(payload.audioFile)
         .then((stt) => {
@@ -214,7 +220,23 @@ export async function POST(req: NextRequest) {
             );
           }
         })
-    : Promise.resolve();
+    : shouldMayuraTranslate
+      ? translateText({
+          input: payload.pitchText,
+          sourceLanguageCode: "auto",
+          targetLanguageCode: "en-IN",
+          mode: "modern-colloquial",
+        })
+          .then((tr) => {
+            transcriptEn = tr.translatedText;
+            detectedLanguage = tr.sourceLanguageCode;
+          })
+          .catch((err) => {
+            // Non-fatal fallback: keep original typed pitch if Mayura fails.
+            logSarvamFailure("Mayura Translate", err);
+            transcriptEn = payload.pitchText;
+          })
+      : Promise.resolve();
 
   try {
     await Promise.all([docTask, sttTask]);

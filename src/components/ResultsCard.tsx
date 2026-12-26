@@ -5,8 +5,11 @@ import {
   EvaluateResponse,
   formatINR,
   getLanguageBcp47,
+  Language,
+  LANGUAGE_OPTIONS,
   PRISM_CATEGORIES,
   PrismCategory,
+  TRANSLATE_TARGET_OPTIONS,
 } from "@/lib/types";
 
 interface ResultsCardProps {
@@ -59,6 +62,15 @@ export function ResultsCard({
   const [stepIndex, setStepIndex] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [audioNote, setAudioNote] = useState<string | null>(null);
+  const [translateTarget, setTranslateTarget] = useState<Language>("hi");
+  const [translatedVerdict, setTranslatedVerdict] = useState<{
+    text: string;
+    language: Language;
+    audioBase64: string | null;
+    audioMimeType: string | null;
+  } | null>(null);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [translateError, setTranslateError] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -89,8 +101,61 @@ export function ResultsCard({
   useEffect(() => {
     stopPlayback();
     setAudioNote(null);
+    setTranslatedVerdict(null);
+    setTranslateError(null);
+    if (result) {
+      const nextDefault = result.language === "hi" ? "en" : "hi";
+      setTranslateTarget(nextDefault);
+    }
     return () => stopPlayback();
   }, [result]);
+
+  const handleTranslateVerdict = async () => {
+    if (!result || isTranslating) return;
+    if (translateTarget === result.language) {
+      setTranslatedVerdict(null);
+      setTranslateError(null);
+      return;
+    }
+
+    stopPlayback();
+    setAudioNote(null);
+    setTranslateError(null);
+    setIsTranslating(true);
+    try {
+      const response = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: result.verdict,
+          sourceLanguage: result.language,
+          targetLanguage: translateTarget,
+        }),
+      });
+      const data = (await response.json()) as {
+        translatedText?: string;
+        targetLanguage?: Language;
+        audioBase64?: string | null;
+        audioMimeType?: string | null;
+        error?: string;
+      };
+      if (!response.ok || !data.translatedText) {
+        throw new Error(data.error || "Couldn't translate the verdict right now.");
+      }
+      setTranslatedVerdict({
+        text: data.translatedText,
+        language: data.targetLanguage ?? translateTarget,
+        audioBase64: data.audioBase64 ?? null,
+        audioMimeType: data.audioMimeType ?? null,
+      });
+    } catch (err) {
+      setTranslateError(
+        err instanceof Error ? err.message : "Couldn't translate right now."
+      );
+    } finally {
+      setIsTranslating(false);
+    }
+  };
 
   const handlePlayAudio = () => {
     if (!result) return;
@@ -101,9 +166,18 @@ export function ResultsCard({
 
     setAudioNote(null);
 
-    if (result.audioBase64) {
-      const mimeType = result.audioMimeType || "audio/mpeg";
-      const audio = new Audio(`data:${mimeType};base64,${result.audioBase64}`);
+    const activeText = translatedVerdict ? translatedVerdict.text : result.verdict;
+    const activeLang = translatedVerdict ? translatedVerdict.language : result.language;
+    const activeAudioBase64 = translatedVerdict
+      ? translatedVerdict.audioBase64
+      : result.audioBase64;
+    const activeAudioMimeType = translatedVerdict
+      ? translatedVerdict.audioMimeType
+      : result.audioMimeType;
+
+    if (activeAudioBase64) {
+      const mimeType = activeAudioMimeType || "audio/mpeg";
+      const audio = new Audio(`data:${mimeType};base64,${activeAudioBase64}`);
       audioRef.current = audio;
       setIsSpeaking(true);
       audio.onended = () => {
@@ -128,8 +202,8 @@ export function ResultsCard({
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(result.verdict);
-    utterance.lang = getLanguageBcp47(result.language);
+    const utterance = new SpeechSynthesisUtterance(activeText);
+    utterance.lang = getLanguageBcp47(activeLang);
     utterance.rate = 1.02;
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => {
@@ -367,13 +441,34 @@ export function ResultsCard({
 
       {/* 2-Sentence Verdict */}
       <div className="rounded-xl bg-amber-50/80 p-4 ring-1 ring-amber-200/70">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">
             {result.persona === "parent" ? "Strict Desi Parent" : "Practical Friend"} says
           </span>
+          {translatedVerdict && (
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                Translated to{" "}
+                {LANGUAGE_OPTIONS.find((o) => o.id === translatedVerdict.language)?.label ??
+                  translatedVerdict.language}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  stopPlayback();
+                  setAudioNote(null);
+                  setTranslatedVerdict(null);
+                  setTranslateError(null);
+                }}
+                className="text-[11px] font-semibold text-amber-900 underline underline-offset-2 hover:text-zinc-900"
+              >
+                Reset to original
+              </button>
+            </div>
+          )}
         </div>
         <p className="break-words text-sm font-medium leading-relaxed text-zinc-900">
-          &ldquo;{result.verdict}&rdquo;
+          &ldquo;{translatedVerdict ? translatedVerdict.text : result.verdict}&rdquo;
         </p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2.5">
@@ -417,6 +512,49 @@ export function ResultsCard({
           </button>
           {audioNote && (
             <span className="text-[11px] text-amber-800/80">{audioNote}</span>
+          )}
+        </div>
+
+        {/* Translate Verdict */}
+        <div className="mt-3.5 border-t border-amber-200/70 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              htmlFor="translate-verdict-select"
+              className="text-[11px] font-semibold text-amber-900"
+            >
+              Translate verdict:
+            </label>
+            <select
+              id="translate-verdict-select"
+              value={translateTarget}
+              disabled={isTranslating}
+              onChange={(e) => setTranslateTarget(e.target.value as Language)}
+              className="min-h-[36px] rounded-lg border border-amber-300/80 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 focus:border-zinc-900 focus:outline-none disabled:opacity-50"
+            >
+              {TRANSLATE_TARGET_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label} · {opt.nativeLabel}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={isTranslating}
+              onClick={handleTranslateVerdict}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-950 transition hover:bg-amber-100 disabled:opacity-50"
+            >
+              {isTranslating ? (
+                <>
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-amber-300 border-t-amber-900" />
+                  <span>Translating…</span>
+                </>
+              ) : (
+                <span>Translate</span>
+              )}
+            </button>
+          </div>
+          {translateError && (
+            <p className="mt-1.5 text-[11px] text-rose-700">{translateError}</p>
           )}
         </div>
       </div>

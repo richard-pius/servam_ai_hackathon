@@ -17,6 +17,13 @@ const LANGUAGE_INSTRUCTIONS: Record<Language, string> = {
     "Reply in natural conversational Hinglish using Roman script only (English + Hindi mix).",
   ml: "Reply in natural spoken Malayalam using Malayalam script (മലയാളം).",
   ta: "Reply in natural spoken Tamil using Tamil script (தமிழ்).",
+  te: "Reply in natural spoken Telugu using Telugu script (తెలుగు).",
+  kn: "Reply in natural spoken Kannada using Kannada script (ಕನ್ನಡ).",
+  bn: "Reply in natural spoken Bengali using Bengali script (বাংলা).",
+  mr: "Reply in natural spoken Marathi using Devanagari script (मराठी).",
+  gu: "Reply in natural spoken Gujarati using Gujarati script (ગુજરાતી).",
+  pa: "Reply in natural spoken Punjabi using Gurmukhi script (ਪੰਜਾਬੀ).",
+  od: "Reply in natural spoken Odia using Odia script (ଓଡ଼ିଆ).",
 };
 
 const PERSONA_INSTRUCTIONS: Record<Persona, string> = {
