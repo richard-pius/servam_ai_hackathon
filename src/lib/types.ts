@@ -110,6 +110,41 @@ export interface VaultEntry {
   savedAt: string;
 }
 
+export interface CooldownEntry {
+  id: string;
+  item: string;
+  price: number;
+  category: PrismCategory;
+  impulseScore: number;
+  parkedAt: string;
+  unlockAt: string;
+}
+
+export interface ClonedVoice {
+  voiceId: string;
+  name: string;
+  language: Language;
+  referenceText: string;
+  createdAt: string;
+}
+
+export const INDIC_SCRIPT_LANGUAGES: readonly Language[] = [
+  "hi",
+  "ml",
+  "ta",
+  "te",
+  "kn",
+  "bn",
+  "mr",
+  "gu",
+  "pa",
+  "od",
+] as const;
+
+export function isIndicScriptLanguage(language: Language): boolean {
+  return INDIC_SCRIPT_LANGUAGES.includes(language);
+}
+
 export function isLanguage(value: unknown): value is Language {
   return (
     typeof value === "string" &&

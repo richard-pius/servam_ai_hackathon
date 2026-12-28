@@ -31,6 +31,9 @@ export const metadata: Metadata = {
 
 const THEME_INIT_SCRIPT = `(function(){try{var raw=localStorage.getItem("impulse_bouncer_theme_v1");var saved=raw?JSON.parse(raw):{};var m=saved.mode==="dark"?"dark":"light";var a=["mint","saffron","indigo","rose"].indexOf(saved.accent)>-1?saved.accent:"mint";document.documentElement.dataset.theme=m;document.documentElement.dataset.accent=a;}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.accent="mint";}})();`;
 
+// Optional Sarvam Voice Agents web widget ID (set in .env.local / Vercel env vars)
+const VOICE_AGENT_ID = process.env.NEXT_PUBLIC_SARVAM_VOICE_AGENT_ID?.trim();
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -49,6 +52,28 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--text)]">
         {children}
+
+        {/*
+          Optional Sarvam Voice Agents Web Widget Slot:
+          1. Create an agent in the Sarvam Dashboard -> Voice Agents.
+          2. Set NEXT_PUBLIC_SARVAM_VOICE_AGENT_ID=<your-agent-id> in .env.local / Vercel.
+          3. Paste the dashboard embed script below (or uncomment when you have the widget URL):
+
+          {VOICE_AGENT_ID && (
+            <script
+              src="https://agents.sarvam.ai/widget.js"
+              data-agent-id={VOICE_AGENT_ID}
+              async
+            />
+          )}
+        */}
+        {VOICE_AGENT_ID ? (
+          <div
+            data-sarvam-voice-agent-slot={VOICE_AGENT_ID}
+            className="hidden"
+            aria-hidden="true"
+          />
+        ) : null}
       </body>
     </html>
   );

@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  ClonedVoice,
   EvaluateResponse,
   formatINR,
   getLanguageBcp47,
+  getSarvamTtsLang,
+  isIndicScriptLanguage,
   Language,
   LANGUAGE_OPTIONS,
   PRISM_CATEGORIES,
@@ -17,7 +20,11 @@ interface ResultsCardProps {
   isLoading: boolean;
   error: string | null;
   alreadySaved: boolean;
+  alreadyParked?: boolean;
   onWalkAway: (result: EvaluateResponse) => void;
+  onParkFor48Hours?: (result: EvaluateResponse) => void;
+  clonedVoice?: ClonedVoice | null;
+  useClonedVoice?: boolean;
 }
 
 const CATEGORY_STYLES: Record<PrismCategory, { bar: string; text: string }> = {
@@ -69,10 +76,15 @@ export function ResultsCard({
   isLoading,
   error,
   alreadySaved,
+  alreadyParked = false,
   onWalkAway,
+  onParkFor48Hours,
+  clonedVoice = null,
+  useClonedVoice = false,
 }: ResultsCardProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isLoadingCloneAudio, setIsLoadingCloneAudio] = useState(false);
   const [audioNote, setAudioNote] = useState<string | null>(null);
   const [translateTarget, setTranslateTarget] = useState<Language>("hi");
   const [translatedVerdict, setTranslatedVerdict] = useState<{
@@ -83,6 +95,13 @@ export function ResultsCard({
   } | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
   const [translateError, setTranslateError] = useState<string | null>(null);
+  const [showRomanScript, setShowRomanScript] = useState(false);
+  const [isTransliterating, setIsTransliterating] = useState(false);
+  const [transliterateError, setTransliterateError] = useState<string | null>(null);
+  const [transliterationCache, setTransliterationCache] = useState<Record<string, string>>({});
+  const cloneAudioCacheRef = useRef<
+    Record<string, { audioBase64: string; mimeType: string }>
+  >({});
   const [alternatives, setAlternatives] = useState<
     Array<{
       title: string;
@@ -125,8 +144,12 @@ export function ResultsCard({
   useEffect(() => {
     stopPlayback();
     setAudioNote(null);
+    setIsLoadingCloneAudio(false);
     setTranslatedVerdict(null);
     setTranslateError(null);
+    setShowRomanScript(false);
+    setTransliterateError(null);
+    setTransliterationCache({});
     setAlternatives(null);
     setAlternativesError(null);
     if (result) {
@@ -214,6 +237,8 @@ export function ResultsCard({
         audioBase64: data.audioBase64 ?? null,
         audioMimeType: data.audioMimeType ?? null,
       });
+      setShowRomanScript(false);
+      setTransliterateError(null);
     } catch (err) {
       setTranslateError(
         err instanceof Error ? err.message : "Couldn't translate right now."
@@ -223,8 +248,123 @@ export function ResultsCard({
     }
   };
 
-  const handlePlayAudio = () => {
-    if (!result) return;
+  const handleToggleRomanScript = async () => {
+    if (!result || isTransliterating) return;
+    const activeLang = translatedVerdict ? translatedVerdict.language : result.language;
+    const activeRawText = translatedVerdict ? translatedVerdict.text : result.verdict;
+    if (!isIndicScriptLanguage(activeLang)) return;
+
+    if (showRomanScript) {
+      setShowRomanScript(false);
+      setTransliterateError(null);
+      return;
+    }
+
+    const cacheKey = `${activeLang}::${activeRawText}`;
+    if (transliterationCache[cacheKey]) {
+      setShowRomanScript(true);
+      setTransliterateError(null);
+      return;
+    }
+
+    setTransliterateError(null);
+    setIsTransliterating(true);
+    try {
+      const response = await fetch("/api/transliterate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          input: activeRawText,
+          source_language_code: getLanguageBcp47(activeLang),
+          target_language_code: "en-IN",
+        }),
+      });
+      const data = (await response.json()) as {
+        transliterated_text?: string;
+        error?: string;
+      };
+      if (!response.ok || !data.transliterated_text) {
+        throw new Error(data.error || "Couldn't convert to English letters right now.");
+      }
+      setTransliterationCache((prev) => ({
+        ...prev,
+        [cacheKey]: data.transliterated_text as string,
+      }));
+      setShowRomanScript(true);
+    } catch (err) {
+      setTransliterateError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't convert to English letters right now."
+      );
+    } finally {
+      setIsTransliterating(false);
+    }
+  };
+
+  const playBase64Audio = (
+    base64: string,
+    mimeType: string,
+    note?: string
+  ) => {
+    const audio = new Audio(`data:${mimeType};base64,${base64}`);
+    audioRef.current = audio;
+    setIsSpeaking(true);
+    if (note) setAudioNote(note);
+    audio.onended = () => {
+      audioRef.current = null;
+      setIsSpeaking(false);
+    };
+    audio.onerror = () => {
+      audioRef.current = null;
+      setIsSpeaking(false);
+      setAudioNote("Couldn't play the voice clip — tap Play to try again.");
+    };
+    audio.play().catch(() => {
+      audioRef.current = null;
+      setIsSpeaking(false);
+      setAudioNote("Browser blocked autoplay — tap Play again.");
+    });
+  };
+
+  const playDefaultVerdictAudio = (
+    activeText: string,
+    activeLang: Language,
+    activeAudioBase64: string | null | undefined,
+    activeAudioMimeType: string | null | undefined,
+    fallbackNote?: string
+  ) => {
+    if (activeAudioBase64) {
+      playBase64Audio(
+        activeAudioBase64,
+        activeAudioMimeType || "audio/mpeg",
+        fallbackNote
+      );
+      return;
+    }
+
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setAudioNote(fallbackNote ?? "Speech synthesis isn't available in this browser.");
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(activeText);
+    utterance.lang = getLanguageBcp47(activeLang);
+    utterance.rate = 1.02;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      setAudioNote("No matching system voice found for this language.");
+    };
+
+    window.speechSynthesis.cancel();
+    setIsSpeaking(true);
+    setAudioNote(fallbackNote ?? "Using device voice for playback.");
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handlePlayAudio = async () => {
+    if (!result || isLoadingCloneAudio) return;
     if (isSpeaking) {
       stopPlayback();
       return;
@@ -241,46 +381,79 @@ export function ResultsCard({
       ? translatedVerdict.audioMimeType
       : result.audioMimeType;
 
-    if (activeAudioBase64) {
-      const mimeType = activeAudioMimeType || "audio/mpeg";
-      const audio = new Audio(`data:${mimeType};base64,${activeAudioBase64}`);
-      audioRef.current = audio;
-      setIsSpeaking(true);
-      audio.onended = () => {
-        audioRef.current = null;
-        setIsSpeaking(false);
-      };
-      audio.onerror = () => {
-        audioRef.current = null;
-        setIsSpeaking(false);
-        setAudioNote("Couldn't play the voice clip — tap Play to try again.");
-      };
-      audio.play().catch(() => {
-        audioRef.current = null;
-        setIsSpeaking(false);
-        setAudioNote("Browser blocked autoplay — tap Play again.");
-      });
+    if (useClonedVoice && clonedVoice) {
+      const cacheKey = `${clonedVoice.voiceId}::${activeLang}::${activeText}`;
+      const cached = cloneAudioCacheRef.current[cacheKey];
+      if (cached) {
+        playBase64Audio(
+          cached.audioBase64,
+          cached.mimeType,
+          `Playing cloned voice: ${clonedVoice.name}`
+        );
+        return;
+      }
+
+      setIsLoadingCloneAudio(true);
+      try {
+        const response = await fetch("/api/voice-clone/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            voice_id: clonedVoice.voiceId,
+            text: activeText,
+            language_code: getSarvamTtsLang(activeLang),
+          }),
+        });
+        const data = (await response.json()) as {
+          audioBase64?: string | null;
+          audioMimeType?: string | null;
+          mode?: string;
+          error?: string;
+        };
+        if (response.ok && data.audioBase64) {
+          const mimeType = data.audioMimeType || "audio/wav";
+          cloneAudioCacheRef.current[cacheKey] = {
+            audioBase64: data.audioBase64,
+            mimeType,
+          };
+          playBase64Audio(
+            data.audioBase64,
+            mimeType,
+            `Playing cloned voice: ${clonedVoice.name}`
+          );
+          return;
+        }
+        const fallbackNote =
+          data.mode === "mock"
+            ? "Mock mode: using default voice playback."
+            : "Cloned voice unavailable — playing default voice.";
+        playDefaultVerdictAudio(
+          activeText,
+          activeLang,
+          activeAudioBase64,
+          activeAudioMimeType,
+          fallbackNote
+        );
+      } catch {
+        playDefaultVerdictAudio(
+          activeText,
+          activeLang,
+          activeAudioBase64,
+          activeAudioMimeType,
+          "Cloned voice failed — playing default voice."
+        );
+      } finally {
+        setIsLoadingCloneAudio(false);
+      }
       return;
     }
 
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setAudioNote("Speech synthesis isn't available in this browser.");
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(activeText);
-    utterance.lang = getLanguageBcp47(activeLang);
-    utterance.rate = 1.02;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      setAudioNote("No matching system voice found for this language.");
-    };
-
-    window.speechSynthesis.cancel();
-    setIsSpeaking(true);
-    setAudioNote("Using device voice for playback.");
-    window.speechSynthesis.speak(utterance);
+    playDefaultVerdictAudio(
+      activeText,
+      activeLang,
+      activeAudioBase64,
+      activeAudioMimeType
+    );
   };
 
   if (isLoading) {
@@ -529,6 +702,8 @@ export function ResultsCard({
                   setAudioNote(null);
                   setTranslatedVerdict(null);
                   setTranslateError(null);
+                  setShowRomanScript(false);
+                  setTransliterateError(null);
                 }}
                 className="text-[11px] font-semibold text-[var(--accent-text)] underline underline-offset-2 hover:opacity-80"
               >
@@ -537,22 +712,49 @@ export function ResultsCard({
             </div>
           )}
         </div>
-        <p className="break-words text-sm font-medium leading-relaxed text-zinc-900 dark:text-zinc-100">
-          &ldquo;{translatedVerdict ? translatedVerdict.text : result.verdict}&rdquo;
-        </p>
+        {(() => {
+          const activeLang = translatedVerdict
+            ? translatedVerdict.language
+            : result.language;
+          const activeRawText = translatedVerdict
+            ? translatedVerdict.text
+            : result.verdict;
+          const cacheKey = `${activeLang}::${activeRawText}`;
+          const romanText = transliterationCache[cacheKey];
+          const showingRoman =
+            showRomanScript && isIndicScriptLanguage(activeLang) && Boolean(romanText);
+          return (
+            <>
+              <p className="break-words text-sm font-medium leading-relaxed text-zinc-900 dark:text-zinc-100">
+                &ldquo;{showingRoman ? romanText : activeRawText}&rdquo;
+              </p>
+              {showingRoman && (
+                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                  Phonetic English letters
+                </p>
+              )}
+            </>
+          );
+        })()}
 
         <div className="mt-3 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             aria-pressed={isSpeaking}
+            disabled={isLoadingCloneAudio}
             onClick={handlePlayAudio}
-            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] ${
+            className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-xs transition focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-70 ${
               isSpeaking
                 ? "bg-amber-700 text-white hover:bg-amber-800"
                 : "bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
             }`}
           >
-            {isSpeaking ? (
+            {isLoadingCloneAudio ? (
+              <>
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                <span>Cloned voice…</span>
+              </>
+            ) : isSpeaking ? (
               <>
                 <span className="flex items-end gap-0.5" aria-hidden="true">
                   <span className="h-2 w-0.5 animate-pulse rounded-full bg-white" />
@@ -580,12 +782,40 @@ export function ResultsCard({
               </>
             )}
           </button>
+
+          {isIndicScriptLanguage(
+            translatedVerdict ? translatedVerdict.language : result.language
+          ) && (
+            <button
+              type="button"
+              disabled={isTransliterating}
+              onClick={handleToggleRomanScript}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--accent-border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-text)] transition hover:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-60"
+            >
+              {isTransliterating ? (
+                <>
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-[var(--accent)] dark:border-zinc-700" />
+                  <span>Converting…</span>
+                </>
+              ) : showRomanScript ? (
+                <span>Show original script</span>
+              ) : (
+                <span>Read in English letters</span>
+              )}
+            </button>
+          )}
+
           {audioNote && (
             <span className="text-[11px] text-[var(--accent-text)]">
               {audioNote}
             </span>
           )}
         </div>
+        {transliterateError && (
+          <p className="mt-1.5 text-[11px] text-rose-700 dark:text-rose-300">
+            {transliterateError}
+          </p>
+        )}
 
         {/* Translate Verdict */}
         <div className="mt-3.5 border-t border-[var(--accent-border)] pt-3">
@@ -714,41 +944,79 @@ export function ResultsCard({
         )}
       </div>
 
-      {/* Saved Vault Action */}
-      <button
-        type="button"
-        disabled={alreadySaved || !hasValidPrice}
-        onClick={() => onWalkAway(result)}
-        className={`mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] ${
-          alreadySaved
-            ? "cursor-default bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60"
-            : !hasValidPrice
-              ? "cursor-not-allowed bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700"
-              : "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
+      {/* Saved Vault & Cooldown Jar Actions */}
+      <div
+        className={`mt-4 grid gap-2.5 ${
+          onParkFor48Hours ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
         }`}
       >
-        {hasValidPrice && (
-          <svg
-            className="h-4 w-4 shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        <button
+          type="button"
+          disabled={alreadySaved || !hasValidPrice}
+          onClick={() => onWalkAway(result)}
+          className={`flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] ${
+            alreadySaved
+              ? "cursor-default bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60"
+              : !hasValidPrice
+                ? "cursor-not-allowed bg-zinc-100 text-zinc-500 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700"
+                : "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
+          }`}
+        >
+          {hasValidPrice && (
+            <svg
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          )}
+          <span className="text-center">
+            {!hasValidPrice
+              ? "Enter price manually to save"
+              : alreadySaved
+                ? `Saved ${formatINR(result.extractedPrice)}`
+                : `I Walked Away (+${formatINR(result.extractedPrice)})`}
+          </span>
+        </button>
+
+        {onParkFor48Hours && (
+          <button
+            type="button"
+            disabled={alreadyParked || alreadySaved || !hasValidPrice}
+            onClick={() => onParkFor48Hours(result)}
+            className={`flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] ${
+              alreadyParked
+                ? "cursor-default border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300"
+                : !hasValidPrice || alreadySaved
+                  ? "cursor-not-allowed border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-muted)] opacity-60"
+                  : "border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/35 dark:text-amber-200 dark:hover:bg-amber-900/45"
+            }`}
           >
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
+            <svg
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span className="text-center">
+              {alreadyParked ? "Parked for 48 Hours" : "Park for 48 Hours"}
+            </span>
+          </button>
         )}
-        <span className="text-center">
-          {!hasValidPrice
-            ? "Enter price manually to add to Saved Vault"
-            : alreadySaved
-              ? `Added ${formatINR(result.extractedPrice)} to Saved Vault`
-              : `I Walked Away (+${formatINR(result.extractedPrice)} to Saved Vault)`}
-        </span>
-      </button>
+      </div>
 
       {/* Pitch echo */}
       <p className="mt-3 break-words text-[11px] text-zinc-400 dark:text-zinc-500">

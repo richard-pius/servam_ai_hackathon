@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ClonedVoice,
   LANGUAGE_OPTIONS,
   Language,
   PERSONA_OPTIONS,
@@ -12,6 +13,10 @@ interface ControlsBarProps {
   onLanguageChange: (language: Language) => void;
   persona: Persona;
   onPersonaChange: (persona: Persona) => void;
+  clonedVoice?: ClonedVoice | null;
+  useClonedVoice?: boolean;
+  onUseClonedVoiceChange?: (enabled: boolean) => void;
+  onOpenVoiceClone?: () => void;
   disabled?: boolean;
 }
 
@@ -20,6 +25,10 @@ export function ControlsBar({
   onLanguageChange,
   persona,
   onPersonaChange,
+  clonedVoice = null,
+  useClonedVoice = false,
+  onUseClonedVoiceChange,
+  onOpenVoiceClone,
   disabled = false,
 }: ControlsBarProps) {
   const displayOrder: readonly Language[] = [
@@ -130,6 +139,51 @@ export function ControlsBar({
           })}
         </div>
       </div>
+
+      {/* Optional Instant Voice Cloning */}
+      {onOpenVoiceClone && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onOpenVoiceClone}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-text)] transition hover:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:opacity-50"
+          >
+            <svg
+              className="h-3.5 w-3.5 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" x2="12" y1="19" y2="22" />
+            </svg>
+            <span>
+              {clonedVoice
+                ? `Voice: ${clonedVoice.name}`
+                : "Clone a Voice (10s)"}
+            </span>
+          </button>
+
+          {clonedVoice && onUseClonedVoiceChange && (
+            <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1 text-[11px] font-medium text-[var(--text)]">
+              <input
+                type="checkbox"
+                checked={useClonedVoice}
+                disabled={disabled}
+                onChange={(e) => onUseClonedVoiceChange(e.target.checked)}
+                className="h-3.5 w-3.5 rounded accent-[var(--accent)]"
+              />
+              <span>Use My Cloned Voice</span>
+            </label>
+          )}
+        </div>
+      )}
     </section>
   );
 }

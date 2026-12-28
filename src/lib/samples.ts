@@ -282,6 +282,32 @@ export function buildMockTranslation(
   return capVerdict(fallback);
 }
 
+export function buildMockTransliteration(
+  text: string,
+  sourceLanguage: Language
+): string {
+  const priceMatch = text.match(/₹[\d,]+/);
+  const price = priceMatch ? priceMatch[0] : "₹649";
+
+  const mockRoman: Partial<Record<Language, string>> = {
+    hi: `Phone rakh do beta — ${price} yaani kai cutting chai ya ek SIP ki kist sirf 10-minute ke shauk mein uda rahe ho. Chupchaap app band karo aur so jao!`,
+    ml: `Phone thazhe vaykkoo — ${price} ennal ethrayo filter coffee allengil SIP thuka oru nimishathe mohathil kalayukayanu. App adachu kidannurangoo!`,
+    ta: `Phone-a keezhe vai — ${price} enbadhu neraya filter coffee illaina SIP panam veena pora maari. App-a moodittu nimmathiya thoongu!`,
+    te: `Phone pakkana pettu — ${price} ante chala filter coffeelu ledha SIP dabbu kshanikaavesamlo pothondi. App moosi nidrapo!`,
+    kn: `Phone kelagidu — ${price} andare eshto filter coffee athava SIP hana kshanika aasege vyarthavaaguthide. App muchi malagu!`,
+    bn: `Phone-ta rakho — ${price} maane onek cup cha ba SIP-er taka dosh minute-er shokhe ure jacche. App bondho kore ghumiye poro!`,
+    mr: `Phone baajula thev — ${price} mhanje kiti cutting chaha kinva SIP che paise kshanachya mohat vaaya jaanar. App band kar aani jhop!`,
+    gu: `Phone neeche muko — ${price} etle ketla cup cha ke SIP na paisa thodi minute-na shokh ma jashe. App bandh karine sui jaao!`,
+    pa: `Phone thalle rakh — ${price} matlab kai cup cha ya SIP de paise das minute de shauk vich ja rahe han. App band karke saun ja!`,
+    od: `Phone rakha — ${price} maane kete cup cha kimba SIP tanka kshanika mohare jiba. App banda kari soipada!`,
+  };
+
+  return (
+    mockRoman[sourceLanguage] ??
+    `[Roman preview] ${text.replace(/[^\x20-\x7E₹]/g, "").replace(/\s+/g, " ").trim() || "App band karo aur so jao!"}`
+  );
+}
+
 export type AlternativeCategory = "food" | "shopping" | "habit";
 
 export interface AlternativeLink {

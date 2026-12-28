@@ -67,11 +67,17 @@ export function checkLiveRateLimit(
       reason:
         bucket === "translate"
           ? `Please wait ${retryAfterSeconds}s before translating again.`
-          : bucket === "alternatives"
-            ? `Please wait ${retryAfterSeconds}s before fetching alternatives again.`
-            : bucket === "dictate"
-              ? `Please wait ${retryAfterSeconds}s before dictating again.`
-              : `Please wait ${retryAfterSeconds}s before checking another cart, or try an example above.`,
+          : bucket === "transliterate"
+            ? `Please wait ${retryAfterSeconds}s before transliterating again.`
+            : bucket === "alternatives"
+              ? `Please wait ${retryAfterSeconds}s before fetching alternatives again.`
+              : bucket === "dictate"
+                ? `Please wait ${retryAfterSeconds}s before dictating again.`
+                : bucket === "voice-clone-create"
+                  ? `Please wait ${retryAfterSeconds}s before creating another cloned voice.`
+                  : bucket === "voice-clone-speak"
+                    ? `Please wait ${retryAfterSeconds}s before replaying with your cloned voice.`
+                    : `Please wait ${retryAfterSeconds}s before checking another cart, or try an example above.`,
     };
   }
 
@@ -86,11 +92,17 @@ export function checkLiveRateLimit(
       reason:
         bucket === "translate"
           ? `You've reached the hourly translation limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
-          : bucket === "alternatives"
-            ? `You've reached the hourly alternatives limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
-            : bucket === "dictate"
-              ? `You've reached the hourly voice entry limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
-              : `You've reached the hourly check limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min, or explore an example above.`,
+          : bucket === "transliterate"
+            ? `You've reached the hourly transliteration limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
+            : bucket === "alternatives"
+              ? `You've reached the hourly alternatives limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
+              : bucket === "dictate"
+                ? `You've reached the hourly voice entry limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
+                : bucket === "voice-clone-create"
+                  ? `You've reached the hourly voice cloning limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
+                  : bucket === "voice-clone-speak"
+                    ? `You've reached the hourly cloned voice playback limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
+                    : `You've reached the hourly check limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min, or explore an example above.`,
     };
   }
 

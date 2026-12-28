@@ -3,13 +3,17 @@
 import { useEffect, useState } from "react";
 import { CartInput } from "@/components/CartInput";
 import { ControlsBar } from "@/components/ControlsBar";
+import { CooldownJar } from "@/components/CooldownJar";
 import { MoneyPlaybookModal } from "@/components/MoneyPlaybookModal";
 import { ResultsCard } from "@/components/ResultsCard";
 import { SavedVault } from "@/components/SavedVault";
 import { ThemeControls } from "@/components/ThemeControls";
+import { VoiceCloneModal } from "@/components/VoiceCloneModal";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { SAMPLE_CARTS, SampleCart } from "@/lib/samples";
 import {
+  ClonedVoice,
+  CooldownEntry,
   EvaluateResponse,
   formatINR,
   Language,
@@ -18,6 +22,9 @@ import {
 } from "@/lib/types";
 
 const VAULT_STORAGE_KEY = "impulse_bouncer_vault_v1";
+const COOLDOWN_STORAGE_KEY = "impulse_bouncer_cooldown_v1";
+const CLONED_VOICE_STORAGE_KEY = "impulse_bouncer_cloned_voice_v1";
+const COOLDOWN_DURATION_MS = 48 * 60 * 60 * 1000;
 
 interface BouncerClientProps {
   isMockMode: boolean;
@@ -34,12 +41,19 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
 
   const [result, setResult] = useState<EvaluateResponse | null>(null);
   const [savedResultKey, setSavedResultKey] = useState<string | null>(null);
+  const [parkedResultKey, setParkedResultKey] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   const [vault, setVault] = useState<VaultEntry[]>([]);
   const [vaultReady, setVaultReady] = useState(false);
+  const [cooldownItems, setCooldownItems] = useState<CooldownEntry[]>([]);
+  const [cooldownReady, setCooldownReady] = useState(false);
+  const [clonedVoice, setClonedVoice] = useState<ClonedVoice | null>(null);
+  const [clonedVoiceReady, setClonedVoiceReady] = useState(false);
+  const [useClonedVoice, setUseClonedVoice] = useState(false);
+  const [voiceCloneModalOpen, setVoiceCloneModalOpen] = useState(false);
   const [playbookOpen, setPlaybookOpen] = useState(false);
 
   useEffect(() => {
@@ -56,6 +70,47 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
     } finally {
       setVaultReady(true);
     }
+
+    try {
+      const rawCooldown = window.localStorage.getItem(COOLDOWN_STORAGE_KEY);
+      if (rawCooldown) {
+        const parsed = JSON.parse(rawCooldown) as unknown;
+        if (Array.isArray(parsed)) {
+          setCooldownItems(parsed as CooldownEntry[]);
+        }
+      }
+    } catch {
+      // Ignore malformed localStorage data.
+    } finally {
+      setCooldownReady(true);
+    }
+
+    try {
+      const rawVoice = window.localStorage.getItem(CLONED_VOICE_STORAGE_KEY);
+      if (rawVoice) {
+        const parsed = JSON.parse(rawVoice) as Partial<ClonedVoice> | null;
+        if (parsed && typeof parsed.voiceId === "string" && parsed.voiceId.trim()) {
+          setClonedVoice({
+            voiceId: parsed.voiceId,
+            name:
+              typeof parsed.name === "string" && parsed.name.trim()
+                ? parsed.name.trim()
+                : "My Bouncer Voice",
+            language: (parsed.language as Language) ?? "en",
+            referenceText:
+              typeof parsed.referenceText === "string" ? parsed.referenceText : "",
+            createdAt:
+              typeof parsed.createdAt === "string"
+                ? parsed.createdAt
+                : new Date().toISOString(),
+          });
+        }
+      }
+    } catch {
+      // Ignore malformed localStorage data.
+    } finally {
+      setClonedVoiceReady(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -66,6 +121,34 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
       // Ignore storage quota errors.
     }
   }, [vault, vaultReady]);
+
+  useEffect(() => {
+    if (!cooldownReady) return;
+    try {
+      window.localStorage.setItem(
+        COOLDOWN_STORAGE_KEY,
+        JSON.stringify(cooldownItems)
+      );
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }, [cooldownItems, cooldownReady]);
+
+  useEffect(() => {
+    if (!clonedVoiceReady) return;
+    try {
+      if (clonedVoice) {
+        window.localStorage.setItem(
+          CLONED_VOICE_STORAGE_KEY,
+          JSON.stringify(clonedVoice)
+        );
+      } else {
+        window.localStorage.removeItem(CLONED_VOICE_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }, [clonedVoice, clonedVoiceReady]);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -195,6 +278,39 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
     setSavedResultKey(key);
   };
 
+  const handleParkFor48Hours = (res: EvaluateResponse) => {
+    if (res.extractedPrice <= 0) return;
+    const key = `${res.extractedItem}-${res.extractedPrice}-${res.verdict}`;
+    if (parkedResultKey === key || savedResultKey === key) return;
+
+    const now = Date.now();
+    const entry: CooldownEntry = {
+      id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
+      item: res.extractedItem,
+      price: res.extractedPrice,
+      category: res.topCategory,
+      impulseScore: res.impulseScore,
+      parkedAt: new Date(now).toISOString(),
+      unlockAt: new Date(now + COOLDOWN_DURATION_MS).toISOString(),
+    };
+
+    setCooldownItems((prev) => [entry, ...prev]);
+    setParkedResultKey(key);
+  };
+
+  const handleSkipCooldownToVault = (entry: CooldownEntry) => {
+    const vaultEntry: VaultEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      item: entry.item,
+      price: entry.price,
+      category: entry.category,
+      impulseScore: entry.impulseScore,
+      savedAt: new Date().toISOString(),
+    };
+    setVault((prev) => [vaultEntry, ...prev]);
+    setCooldownItems((prev) => prev.filter((item) => item.id !== entry.id));
+  };
+
   const submitBlockedByCooldown = !isMockMode && cooldownSeconds > 0;
 
   return (
@@ -263,8 +379,8 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
         </div>
       </header>
 
-      {/* Saved Vault banner */}
-      <div className="mb-5 sm:mb-6">
+      {/* Saved Vault banner & Cooldown Jar */}
+      <div className="mb-5 space-y-3 sm:mb-6">
         <SavedVault
           entries={vault}
           onRemove={(id) => setVault((prev) => prev.filter((item) => item.id !== id))}
@@ -272,6 +388,13 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
             setVault([]);
             setSavedResultKey(null);
           }}
+        />
+        <CooldownJar
+          entries={cooldownItems}
+          onSkipToVault={handleSkipCooldownToVault}
+          onRemove={(id) =>
+            setCooldownItems((prev) => prev.filter((item) => item.id !== id))
+          }
         />
       </div>
 
@@ -301,6 +424,10 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
             onLanguageChange={setLanguage}
             persona={persona}
             onPersonaChange={setPersona}
+            clonedVoice={clonedVoice}
+            useClonedVoice={useClonedVoice}
+            onUseClonedVoiceChange={setUseClonedVoice}
+            onOpenVoiceClone={() => setVoiceCloneModalOpen(true)}
             disabled={isLoading}
           />
 
@@ -325,7 +452,13 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
             alreadySaved={Boolean(
               currentResultKey && savedResultKey === currentResultKey
             )}
+            alreadyParked={Boolean(
+              currentResultKey && parkedResultKey === currentResultKey
+            )}
             onWalkAway={handleWalkAway}
+            onParkFor48Hours={handleParkFor48Hours}
+            clonedVoice={clonedVoice}
+            useClonedVoice={useClonedVoice}
           />
         </div>
       </div>
@@ -347,6 +480,21 @@ export function BouncerClient({ isMockMode }: BouncerClientProps) {
         open={playbookOpen}
         onClose={() => setPlaybookOpen(false)}
         initialItemPrice={price}
+      />
+
+      <VoiceCloneModal
+        open={voiceCloneModalOpen}
+        onClose={() => setVoiceCloneModalOpen(false)}
+        defaultLanguage={language}
+        existingVoice={clonedVoice}
+        onSaveVoice={(voice) => {
+          setClonedVoice(voice);
+          setUseClonedVoice(true);
+        }}
+        onClearVoice={() => {
+          setClonedVoice(null);
+          setUseClonedVoice(false);
+        }}
       />
     </main>
   );
