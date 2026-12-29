@@ -3,7 +3,7 @@
 > **Pause before you pay.** Built for the **Sarvam AI Year-End Hackathon** · **Track: Save More Money**
 
 - **Live App:** [https://servam-ai-hackathon-nu.vercel.app/](https://servam-ai-hackathon-nu.vercel.app/)
-- **Demo Video:** [https://youtu.be/nOLvLeiZk1A](https://youtu.be/nOLvLeiZk1A)
+- **Demo Video:** [https://youtu.be/rhmhRuSeNhU](https://youtu.be/rhmhRuSeNhU)
 
 ---
 
