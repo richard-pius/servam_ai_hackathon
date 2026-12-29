@@ -1,131 +1,133 @@
 # Impulse-Buy Bouncer
 
-> **Pause before you pay.** Built for the **Sarvam AI Year-End Hackathon**.
+> **Pause before you pay.** Built for the **Sarvam AI Year-End Hackathon** · **Track: Save More Money**
 
-- **8 Sarvam AI Products:** Document AI · Saaras v4 · Sarvam Prism · Sarvam 105B · Bulbul v4 Flash · Mayura Translate · Token Factory (`glm5.3-flash` / `gemma4`) · Sarvam Dictate
-- **10 Indian Languages (+ English & Hinglish):** Hindi (हिन्दी) · Malayalam (മലയാളം) · Tamil (தமிழ்) · Telugu (తెలుగు) · Kannada (ಕನ್ನಡ) · Bengali (বাংলা) · Marathi (मराठी) · Gujarati (ગુજરાતી) · Punjabi (ਪੰਜਾਬੀ) · Odia (ଓଡ଼ିଆ) · English · Hinglish
-
-Upload a Zomato, Swiggy, Amazon, or Myntra cart screenshot (or enter item + price), record a 15-second voice pitch or type it in any of **10 Indian languages** (plus **English & Hinglish**), and get calibrated impulse probabilities plus a witty 2-sentence spoken verdict before you hit *Pay*.
-
-## Links
-
-- **Live Demo (Vercel):** `https://servam-ai-hackathon-nu.vercel.app/`
-- **Health Endpoint:** `GET /api/health` → `{ "status": "ok", "products": 8, "languages": 10 }`
-- **Demo Video:** `https://youtu.be/nOLvLeiZk1A`
+- **Live App:** [https://servam-ai-hackathon-nu.vercel.app/](https://servam-ai-hackathon-nu.vercel.app/)
+- **Demo Video:** [https://youtu.be/nOLvLeiZk1A](https://youtu.be/nOLvLeiZk1A)
 
 ---
 
-## Problem
+## The Problem & Solution
 
-One-tap checkout, midnight cravings, and flash-sale scarcity turn split-second impulses into thousands of rupees of avoidable spending every month. Impulse-Buy Bouncer inserts a fun, culturally relatable 15-second friction step—powered by a **Strict Desi Parent** or **Practical Friend** speaking your own language—and tracks every rupee you resist in a local **Saved Vault**.
+Late-night impulse shopping on Swiggy, Zomato, Amazon, Flipkart, and Myntra happens in seconds, while normal expense trackers only warn you *after* the money is spent.
+
+**Impulse-Buy Bouncer** steps in *before* checkout: upload a cart screenshot or speak your item, pitch why you "need" it, and get talked out of buying it by a **Strict Desi Parent** or **Practical Friend** in **10 Indian languages** (plus English & Hinglish)—complete with voice playback, cheaper Indian swaps, a 48-hour Cooldown Jar, and a Saved Vault.
 
 ---
 
-## Architecture Flow
+## Sarvam AI Products Integrated
 
-```mermaid
-flowchart LR
-    UI["Next.js Client UI<br/>(compressImage + MediaRecorder + localStorage Vault)"] -->|"POST /api/evaluate"| API["Server Route (Node.js runtime, maxDuration=60)"]
-    API -->|"MOCK_MODE=true or isSample=true"| MOCK["Cached Mock Evaluator (0 credits)"]
-    API -->|"Live (after 10s per-IP cooldown)"| S1["1. Document AI Parse"]
-    API -->|"Voice pitch"| S2["2. Saaras v4 STT Translate"]
-    API -->|"Non-English / Indic text pitch"| S6["6. Mayura Translate (mayura:v1)"]
-    S1 -->|"Cart text + item/₹"| S3["3. Sarvam Prism (/v2/systemone)"]
-    S2 -->|"English pitch"| S3
-    S6 -->|"English pitch"| S3
-    S3 -->|"4 calibrated probs + 1–5 score"| S4["4. Sarvam 105B (reasoning_effort: none)"]
-    S4 -->|"2-sentence verdict (<=250 chars)"| S5["5. Bulbul v4 Flash TTS (MP3)"]
-    S5 -->|"JSON + audioBase64"| UI
-    UI -->|"On-demand verdict translate"| T["POST /api/translate (Mayura v1)"]
-    UI -->|"On-demand cheaper swaps"| A["POST /api/alternatives (Token Factory: glm5.3-flash)"]
-    UI -->|"Step 1 voice cart entry"| D["POST /api/dictate (Dictate v1)"]
+All Sarvam AI calls run **strictly server-side** inside Next.js App Router API routes (`src/app/api/*`).
+
+| Sarvam Product | Model / Endpoint | Role in Impulse-Buy Bouncer |
+| --- | --- | --- |
+| **Document AI (Parse)** | `POST /doc-ai/v1/job/parse` → `/status` → `/results` | Async OCR/layout parsing of PNG, JPG, and PDF cart screenshots to extract item name and ₹ total ([documentAi.ts](src/lib/sarvam/documentAi.ts)) |
+| **Sarvam Dictate** | `POST /v2/dictate` (`dictate-v1`, `mode: "codemix"`) | Hands-free Step 1 item + price dictation with Indian e-commerce vocabulary and JSON extraction ([dictate.ts](src/lib/sarvam/dictate.ts), `/api/dictate`) |
+| **Saaras (STT Translate)** | `POST /speech-to-text` (`saaras:v4`, `mode: "translate"`) | Transcribes and translates the 15-second voice pitch into clean English for impulse scoring ([saaras.ts](src/lib/sarvam/saaras.ts)) |
+| **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Single text-only scoring call returning calibrated probabilities across 4 categories + a 1–5 impulse score ([prism.ts](src/lib/sarvam/prism.ts)) |
+| **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`, `reasoning_effort: "none"`) | Generates a punchy 2-sentence verdict in the user's chosen language and persona ([verdict.ts](src/lib/sarvam/verdict.ts)) |
+| **Bulbul v4 Flash** | `POST /text-to-speech` (`bulbul:v4-flash`, MP3) | Speaks the capped (`<= 250` chars) verdict aloud across all 10 Indian languages and Indian English ([bulbul.ts](src/lib/sarvam/bulbul.ts)) |
+| **Mayura / Sarvam Translate** | `POST /translate` (`mayura:v1`, `modern-colloquial`) | Auto-translates typed non-English pitches before Prism scoring and powers on-demand verdict translation ([mayura.ts](src/lib/sarvam/mayura.ts), `/api/translate`) |
+| **Token Factory** | `POST /v2/chat/completions` (`glm5.3-flash`, fallback `gemma4`) | Generates 3 India-grounded cheaper alternatives with ₹ savings and Swiggy/Amazon/Flipkart search links ([tokenFactory.ts](src/lib/sarvam/tokenFactory.ts), `/api/alternatives`) |
+| **Content Studio (Instant Voice Cloning)** | `POST /voices/create` & `POST /voices/clone` | Optional 10–15s custom voice clone with noise removal and playback of verdicts in the user's saved voice, falling back cleanly to Bulbul v4 Flash ([voiceClone.ts](src/lib/sarvam/voiceClone.ts), `/api/voice-clone/*`) |
+| **Text Transliteration** | `POST /transliterate` (`target_language_code: "en-IN"`) | Powers the **Read in English letters** toggle to display Indian-script verdicts phonetically in Roman script (`/api/transliterate`) |
+| **Voice Agents *(Optional Embed Slot)*** | `NEXT_PUBLIC_SARVAM_VOICE_AGENT_ID` placeholder | Commented drop-in web widget slot in [layout.tsx](src/app/layout.tsx) for adding a Sarvam Dashboard Voice Agent script in 1 minute |
+
+---
+
+## 10 Indian Languages Supported
+
+All 10 Indian languages are selectable directly in the UI for verdicts, translation, transliteration, and audio playback—plus **English** and **Hinglish**:
+
+- **Hindi** (`hi-IN` · हिन्दी)
+- **Malayalam** (`ml-IN` · മലയാളം)
+- **Tamil** (`ta-IN` · தமிழ்)
+- **Telugu** (`te-IN` · తెలుగు)
+- **Kannada** (`kn-IN` · ಕನ್ನಡ)
+- **Bengali** (`bn-IN` · বাংলা)
+- **Marathi** (`mr-IN` · मराठी)
+- **Gujarati** (`gu-IN` · ગુજરાતી)
+- **Punjabi** (`pa-IN` · ਪੰਜਾਬੀ)
+- **Odia** (`od-IN` · ଓଡ଼ିଆ)
+- **English** (`en-IN`)
+- **Hinglish** (Roman Hindi-English mix · `en-IN` UI / `hi-IN` TTS & Translate)
+
+---
+
+## Key Features
+
+- **Multi-Modal Cart Intake:** Drop a PNG/JPG/PDF cart screenshot, tap **Speak Item & Price** (Sarvam Dictate), enter details manually, or test in one click with preset **Swiggy (₹649)** and **Amazon (₹2,499)** carts.
+- **Impulse Score & Personas:** Calibrated 1–5 impulse score and 4-category breakdown (*Genuine Need*, *Late-Night Craving*, *Pure FOMO*, *Budget Safe*) paired with **Strict Desi Parent** or **Practical Friend** personas.
+- **Voice Verdict, Translation & Transliteration:** Play verdicts with Bulbul v4 Flash (with browser speech fallback), translate on demand into any supported language, toggle **Read in English letters** for Indian-script verdicts, or record a 10–15s **Custom Bouncer Voice** (with explicit consent) to hear verdicts in a cloned voice.
+- **Cheaper Indian Swaps:** On-demand alternatives generated via Token Factory with estimated ₹ savings and direct **Swiggy**, **Amazon**, and **Flipkart** search links.
+- **Saved Vault & 48-Hour Cooldown Jar:** Track avoided purchases in browser `localStorage` with a **Personal Savings Goal** progress bar (presets + custom ₹ target), Nifty 50 SIP (12% p.a., 10 yrs) projection, **Copy My Save** summary, and a collapsible **48-Hour Cooldown Jar** with live countdowns and one-click move to Vault.
+- **Money Playbook & Custom Themes:** Built-in modal with 5 Smart Saving Rules and an **Hours-of-Work Calculator**, plus **Light/Dark mode** and **4 accent themes** (*Mint Vault*, *Saffron Chai*, *Royal Indigo*, *Rose Berry*).
+
+---
+
+## Architecture & Production Safeguards
+
+```text
+Client UI (React / Next.js)
+  ├─ Canvas image compression (<=1400px, JPEG 0.82)
+  ├─ MediaRecorder audio capture (10–15s)
+  └─ localStorage (Saved Vault, Savings Goal, Cooldown Jar, Cloned Voice, Theme)
+        │
+        ▼
+Next.js API Routes (Node.js runtime, maxDuration = 60)
+  ├─ POST /api/evaluate            ─▶ Document AI ─▶ Saaras / Mayura ─▶ Prism ─▶ Sarvam 105B ─▶ Bulbul v4 Flash
+  ├─ POST /api/dictate             ─▶ Sarvam Dictate (dictate-v1)
+  ├─ POST /api/translate           ─▶ Mayura (mayura:v1) + Bulbul v4 Flash
+  ├─ POST /api/transliterate       ─▶ Sarvam Transliterate (to en-IN Roman script)
+  ├─ POST /api/alternatives        ─▶ Token Factory (glm5.3-flash / gemma4 fallback)
+  ├─ POST /api/voice-clone/create  ─▶ Content Studio (/voices/create)
+  ├─ POST /api/voice-clone/speak   ─▶ Content Studio (/voices/clone)
+  └─ GET  /api/health              ─▶ Health check endpoint
+        │
+        ▼
+Sarvam AI APIs (api-subscription-key stays strictly server-side)
 ```
 
----
-
-## Sarvam AI Products Used
-
-All Sarvam API calls run **strictly server-side** inside Next.js API routes.
-
-| Product | Model / Endpoint | Purpose | Exact File Path |
-| --- | --- | --- | --- |
-| **Document AI (Parse)** | `POST /doc-ai/v1/job/parse` → poll `/status` → `GET /results` | Async OCR/layout parsing of PNG/JPG/PDF cart screenshots (skips when manual input is used) | [src/lib/sarvam/documentAi.ts](src/lib/sarvam/documentAi.ts) |
-| **Saaras (STT Translate)** | `POST /speech-to-text` (`saaras:v4`, `mode: "translate"`) | Transcribes & translates the 15s MediaRecorder voice pitch into clean English text | [src/lib/sarvam/saaras.ts](src/lib/sarvam/saaras.ts) |
-| **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Single text-only request with one `choice` question (4 categories) + one 1–5 `score` question | [src/lib/sarvam/prism.ts](src/lib/sarvam/prism.ts) |
-| **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`, `reasoning_effort: "none"`, `max_tokens: 300`) | Generates a punchy 2-sentence verdict in the user's selected language & persona | [src/lib/sarvam/verdict.ts](src/lib/sarvam/verdict.ts) |
-| **Bulbul v4 Flash** | `POST /text-to-speech` (`bulbul:v4-flash`, `output_audio_codec: "mp3"`, `enable_preprocessing: true`) | Converts the capped (`<= 250` chars) verdict into playable MP3 audio (`audioBase64`) across all 10 Indian languages + `en-IN` | [src/lib/sarvam/bulbul.ts](src/lib/sarvam/bulbul.ts) |
-| **Mayura / Sarvam Translate** | `POST /translate` (`mayura:v1`, `mode: "modern-colloquial"`) | Auto-translates typed non-English/Indic pitches into English before Prism scoring, and powers on-demand verdict translation | [src/lib/sarvam/mayura.ts](src/lib/sarvam/mayura.ts), [src/app/api/translate/route.ts](src/app/api/translate/route.ts) |
-| **Token Factory** | `POST /v2/chat/completions` (`glm5.3-flash`, `reasoning_effort: "low"`, fallback `gemma4`) | On-demand generator for 3 India-grounded cheaper alternatives & cooling-off swaps with exact ₹ savings | [src/lib/sarvam/tokenFactory.ts](src/lib/sarvam/tokenFactory.ts), [src/app/api/alternatives/route.ts](src/app/api/alternatives/route.ts) |
-| **Sarvam Dictate** | `POST /v2/dictate` (`dictate-v1`, `language_code: "auto"`, `mode: "codemix"`) | Hands-free Step 1 cart item + price dictation with Indian e-commerce `vocabulary`, `style.rules`, and `output_rules` | [src/lib/sarvam/dictate.ts](src/lib/sarvam/dictate.ts), [src/app/api/dictate/route.ts](src/app/api/dictate/route.ts) |
-
-Orchestration & shared auth/timeout client: [src/app/api/evaluate/route.ts](src/app/api/evaluate/route.ts) and [src/lib/sarvam/client.ts](src/lib/sarvam/client.ts).
-
-### Supported Languages (10 Indian Languages + English & Hinglish)
-
-| Language | Script | BCP-47 Code |
-| --- | --- | --- |
-| Hindi | हिन्दी | `hi-IN` |
-| Malayalam | മലയാളം | `ml-IN` |
-| Tamil | தமிழ் | `ta-IN` |
-| Telugu | తెలుగు | `te-IN` |
-| Kannada | ಕನ್ನಡ | `kn-IN` |
-| Bengali | বাংলা | `bn-IN` |
-| Marathi | मराठी | `mr-IN` |
-| Gujarati | ગુજરાતી | `gu-IN` |
-| Punjabi | ਪੰਜਾਬੀ | `pa-IN` |
-| Odia | ଓଡ଼ିଆ | `od-IN` |
-| English (India) | English | `en-IN` |
-| Hinglish | Roman Hindi-English | `en-IN` (UI) / `hi-IN` (TTS & Translate) |
+- **Server-Side Key Protection:** `SARVAM_API_KEY` is read exclusively in server-side API routes via `src/lib/sarvam/client.ts` and never exposed to client bundles.
+- **`MOCK_MODE` Toggle:** Setting `MOCK_MODE=true` runs the full UI and API flow with cached mock responses at zero credit cost.
+- **Per-IP Rate Limiting:** In-memory sliding-window cooldown and hourly caps protect live routes (`evaluate`: 10s / 15 hr; `dictate`, `alternatives`, `translate`, `voice-clone-speak`: 3s / 30 hr; `transliterate`: 2s / 40 hr; `voice-clone-create`: 10s / 10 hr).
+- **Client-Side Image Compression:** Screenshots are resized via HTML5 `<canvas>` (max `1400px` edge, JPEG quality `0.82`) in [compressImage.ts](src/lib/compressImage.ts) to stay comfortably under Vercel Hobby's `4.5 MB` payload limit.
+- **Vercel Node.js Runtime & Credit Caps:** Heavy routes export `runtime = "nodejs"` and `maxDuration = 60` (`translate` and `transliterate` use `maxDuration = 30`). Both Bulbul v4 Flash and cloned-voice TTS inputs are strictly capped at `250` characters.
+- **Graceful Fallbacks:** Failed OCR falls back to manual input, failed STT falls back to typed pitch, failed cloned-voice synthesis falls back to Bulbul v4 Flash, and failed TTS falls back to browser `speechSynthesis`.
 
 ---
 
-## Credit-Protection & Vercel Hobby Safeguards
+## Quick Local Setup
 
-- **Zero-credit Sample Demo:** **Try Sample Swiggy/Amazon Cart** always returns cached mock data (`isSample: true`), even when `MOCK_MODE=false`.
-- **Mock Mode Toggle:** Set `MOCK_MODE=true` for zero-credit UI development and testing.
-- **250-Char TTS Cap:** Verdicts are strictly truncated to `250` characters before calling Bulbul v4 Flash.
-- **Client-Side Image Compression:** Screenshots are resized via HTML5 `<canvas>` (max `1400px` edge, JPEG quality `0.82`) in [src/lib/compressImage.ts](src/lib/compressImage.ts) to stay comfortably under Vercel Hobby's `4.5 MB` request limit.
-- **Per-IP Live Rate Limit:** Enforces a `10s` cooldown and `15` live calls/hour per IP on live requests only ([src/lib/rateLimit.ts](src/lib/rateLimit.ts)). Sample demos remain unlimited.
-- **Graceful Fallbacks:** Screenshot OCR errors fall back to manual input, STT errors fall back to text pitch, and TTS errors fall back to browser `window.speechSynthesis` while preserving the Prism scores and verdict.
-- **No External Database:** Saved Vault persists entirely in browser `localStorage`.
+```bash
+git clone <your-repo-url>
+cd servam_ai_hackathon
+npm install
+cp .env.example .env.local
+```
 
----
+Add your `SARVAM_API_KEY` to `.env.local` (leave `MOCK_MODE=true` for zero-credit UI testing, or set `MOCK_MODE=false` for live Sarvam API calls), then start the dev server:
 
-## Local Setup
+```bash
+npm run dev
+```
 
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-2. **Configure environment variables:**
-   ```bash
-   cp .env.example .env.local
-   ```
-   Fill in `SARVAM_API_KEY` (keep `MOCK_MODE=true` while developing UI, or set `MOCK_MODE=false` for live Sarvam calls).
-3. **Optional — verify your API key with one Sarvam 105B call:**
-   ```bash
-   node scripts/test-sarvam.mjs
-   ```
-4. **Start the dev server:**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000).
 
----
+Optional checks:
 
-## Environment Variables (`.env.example`)
+```bash
+npm run typecheck    # TypeScript check (tsc --noEmit)
+npm run build        # Production Next.js build
+npm run test:sarvam  # Smoke-test SARVAM_API_KEY with one Sarvam 105B call
+```
+
+### Environment Variables (`.env.example`)
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `SARVAM_API_KEY` | For live mode | *(empty)* | Server-side Sarvam AI subscription key (never committed) |
-| `MOCK_MODE` | No | `true` | `true` uses cached mock responses (0 credits); `false` enables live Sarvam pipeline |
-| `SARVAM_TTS_SPEAKER` | No | *(auto)* | Optional override for a `bulbul:v4-flash` speaker persona ID |
+| `SARVAM_API_KEY` | For live mode | *(empty)* | Server-side Sarvam AI API subscription key (never commit `.env.local`) |
+| `MOCK_MODE` | No | `true` | `true` returns mock data (0 credits); `false` enables live Sarvam API calls |
+| `SARVAM_TTS_SPEAKER` | No | *(auto)* | Optional override for the default `bulbul:v4-flash` speaker persona ID |
 
----
-
-## Deploying to Vercel (Hobby Free Tier)
-
-1. Push the repository to GitHub (`.env.local` is gitignored).
-2. Import the project in Vercel and add `SARVAM_API_KEY` and `MOCK_MODE` (`false` for live judging, `true` for zero-credit demo) in **Project Settings → Environment Variables**.
-3. Deploy — `/api/evaluate` is preconfigured with `runtime = "nodejs"` and `maxDuration = 60`.
+*(Optional extra: set `NEXT_PUBLIC_SARVAM_VOICE_AGENT_ID` and uncomment the embed snippet in [layout.tsx](src/app/layout.tsx) to mount a Sarvam Voice Agents web widget.)*

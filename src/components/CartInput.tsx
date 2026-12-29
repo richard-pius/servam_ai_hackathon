@@ -2,9 +2,41 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { compressScreenshot } from "@/lib/compressImage";
-import { MAX_RECORDING_SECONDS } from "@/lib/types";
+import { formatINR, MAX_RECORDING_SECONDS } from "@/lib/types";
 
 const MAX_PDF_WARNING_BYTES = 3.5 * 1024 * 1024;
+const DEFAULT_MONTHLY_SALARY = 50000;
+const WORK_HOURS_PER_MONTH = 176; // 22 working days × 8 hours
+const SALARY_STORAGE_KEY = "impulse_bouncer_salary_v1";
+
+function readSavedMonthlySalary(): number {
+  if (typeof window === "undefined") return DEFAULT_MONTHLY_SALARY;
+  try {
+    const raw = window.localStorage.getItem(SALARY_STORAGE_KEY);
+    if (!raw) return DEFAULT_MONTHLY_SALARY;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MONTHLY_SALARY;
+  } catch {
+    return DEFAULT_MONTHLY_SALARY;
+  }
+}
+
+function getIndianEquivalent(amount: number): string {
+  if (amount >= 3000) {
+    const trips = amount / 1500;
+    const label = Number.isInteger(trips) ? String(trips) : trips.toFixed(1);
+    return `≈ ${label} ${trips === 1 ? "weekend trip" : "weekend trips"}`;
+  }
+  if (amount >= 500) {
+    const litres = Math.round(amount / 105);
+    return `≈ ${litres} L petrol`;
+  }
+  if (amount < 50) {
+    return "< 1 filter coffee";
+  }
+  const coffees = Math.round(amount / 50);
+  return `≈ ${coffees} filter ${coffees === 1 ? "coffee" : "coffees"}`;
+}
 
 const DICTATE_MIME_TO_EXT: Record<string, string> = {
   "audio/webm": "webm",
@@ -53,6 +85,7 @@ export function CartInput({
   const [isDictating, setIsDictating] = useState(false);
   const [dictateNote, setDictateNote] = useState<string | null>(null);
   const [dictateError, setDictateError] = useState<string | null>(null);
+  const [monthlySalary, setMonthlySalary] = useState(DEFAULT_MONTHLY_SALARY);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -76,6 +109,36 @@ export function CartInput({
       cleanupDictation();
     };
   }, []);
+
+  useEffect(() => {
+    const syncSalary = () => setMonthlySalary(readSavedMonthlySalary());
+    syncSalary();
+    window.addEventListener("storage", syncSalary);
+    window.addEventListener("focus", syncSalary);
+    return () => {
+      window.removeEventListener("storage", syncSalary);
+      window.removeEventListener("focus", syncSalary);
+    };
+  }, []);
+
+  const realityStats = useMemo(() => {
+    const numericPrice = Number(price);
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) return null;
+
+    const hourlyWage = monthlySalary / WORK_HOURS_PER_MONTH;
+    const hoursNeeded = hourlyWage > 0 ? numericPrice / hourlyWage : 0;
+    const workLabel =
+      hoursNeeded < 1
+        ? `${Math.max(1, Math.round(hoursNeeded * 60))} min work`
+        : `${hoursNeeded.toFixed(1)} hrs work`;
+    const sipValue = Math.round(numericPrice * Math.pow(1.12, 10));
+
+    return {
+      workLabel,
+      sipLabel: formatINR(sipValue),
+      equivalentLabel: getIndianEquivalent(numericPrice),
+    };
+  }, [price, monthlySalary]);
 
   const stopDictation = () => {
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
@@ -483,6 +546,31 @@ export function CartInput({
           </div>
         </div>
       </div>
+
+      {realityStats && (
+        <div
+          aria-live="polite"
+          className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2 text-[11px] text-[var(--accent-text)]"
+        >
+          <span
+            className="inline-flex items-center gap-1 font-semibold"
+            title={`Based on ${formatINR(monthlySalary)}/month ÷ ${WORK_HOURS_PER_MONTH} hrs`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+            <span>{realityStats.workLabel}</span>
+          </span>
+          <span aria-hidden="true" className="opacity-50">
+            ·
+          </span>
+          <span className="tabular-nums font-semibold">
+            10-yr SIP: {realityStats.sipLabel}
+          </span>
+          <span aria-hidden="true" className="opacity-50">
+            ·
+          </span>
+          <span className="font-medium">{realityStats.equivalentLabel}</span>
+        </div>
+      )}
     </section>
   );
 }

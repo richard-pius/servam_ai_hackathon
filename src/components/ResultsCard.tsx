@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SavingsReceiptModal } from "@/components/SavingsReceiptModal";
 import {
   ClonedVoice,
   EvaluateResponse,
@@ -114,6 +115,7 @@ export function ResultsCard({
   >(null);
   const [isLoadingAlternatives, setIsLoadingAlternatives] = useState(false);
   const [alternativesError, setAlternativesError] = useState<string | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -152,6 +154,7 @@ export function ResultsCard({
     setTransliterationCache({});
     setAlternatives(null);
     setAlternativesError(null);
+    setReceiptOpen(false);
     if (result) {
       const nextDefault = result.language === "hi" ? "en" : "hi";
       setTranslateTarget(nextDefault);
@@ -1018,10 +1021,60 @@ export function ResultsCard({
         )}
       </div>
 
+      {/* Shareable Savings Receipt */}
+      <button
+        type="button"
+        disabled={!hasValidPrice}
+        onClick={() => setReceiptOpen(true)}
+        className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-text)] transition hover:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <svg
+          className="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+          <path d="M8 7h8" />
+          <path d="M8 11h8" />
+          <path d="M8 15h5" />
+        </svg>
+        <span>Download Savings Receipt</span>
+      </button>
+
       {/* Pitch echo */}
       <p className="mt-3 break-words text-[11px] text-zinc-400 dark:text-zinc-500">
         Pitch analyzed: &ldquo;{result.transcriptEn}&rdquo;
       </p>
+
+      <SavingsReceiptModal
+        open={receiptOpen}
+        onClose={() => setReceiptOpen(false)}
+        item={result.extractedItem}
+        price={result.extractedPrice}
+        impulseScore={result.impulseScore}
+        persona={result.persona}
+        verdict={(() => {
+          const activeLang = translatedVerdict
+            ? translatedVerdict.language
+            : result.language;
+          const activeRawText = translatedVerdict
+            ? translatedVerdict.text
+            : result.verdict;
+          const cacheKey = `${activeLang}::${activeRawText}`;
+          const romanText = transliterationCache[cacheKey];
+          return showRomanScript &&
+            isIndicScriptLanguage(activeLang) &&
+            romanText
+            ? romanText
+            : activeRawText;
+        })()}
+        topCategory={result.topCategory}
+      />
     </div>
   );
 }
