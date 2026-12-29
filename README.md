@@ -62,6 +62,8 @@ All 10 Indian languages are selectable directly in the UI for verdicts, translat
 - **Cheaper Indian Swaps:** On-demand alternatives generated via Token Factory with estimated ₹ savings and direct **Swiggy**, **Amazon**, and **Flipkart** search links.
 - **Saved Vault & 48-Hour Cooldown Jar:** Track avoided purchases in browser `localStorage` with a **Personal Savings Goal** progress bar (presets + custom ₹ target), Nifty 50 SIP (12% p.a., 10 yrs) projection, **Copy My Save** summary, and a collapsible **48-Hour Cooldown Jar** with live countdowns and one-click move to Vault.
 - **Money Playbook & Custom Themes:** Built-in modal with 5 Smart Saving Rules and an **Hours-of-Work Calculator**, plus **Light/Dark mode** and **4 accent themes** (*Mint Vault*, *Saffron Chai*, *Royal Indigo*, *Rose Berry*).
+- **Savings Receipt PNG:** Downloadable **"I Walked Away!"** thermal receipt rendered on HTML5 Canvas featuring the verdict quote and 10-year Nifty 50 SIP projection.
+- **Live "Real-Life Cost" Preview:** Instant strip shown while typing a price with hours of work, 10-year SIP value, and Indian everyday equivalents.
 
 ---
 
