@@ -23,10 +23,10 @@ All Sarvam AI calls run **strictly server-side** inside Next.js App Router API r
 | --- | --- | --- |
 | **Document AI (Parse)** | `POST /doc-ai/v1/job/parse` → `/status` → `/results` | Async OCR/layout parsing of PNG, JPG, and PDF cart screenshots to extract item name and ₹ total ([documentAi.ts](src/lib/sarvam/documentAi.ts)) |
 | **Sarvam Dictate** | `POST /v2/dictate` (`dictate-v1`, `mode: "codemix"`) | Hands-free Step 1 item + price dictation with Indian e-commerce vocabulary and JSON extraction ([dictate.ts](src/lib/sarvam/dictate.ts), `/api/dictate`) |
-| **Saaras (STT Translate)** | `POST /speech-to-text` (`saaras:v4`, `mode: "translate"`) | Transcribes and translates the 15-second voice pitch into clean English for impulse scoring ([saaras.ts](src/lib/sarvam/saaras.ts)) |
+| **Saaras (STT Translate)** | `POST /speech-to-text` (`saaras:v4`, `mode: "translate"`) | Transcribes and translates voice pitches and **Talk to Bouncer Live** turns into clean English ([saaras.ts](src/lib/sarvam/saaras.ts)) |
 | **Sarvam Prism** | `POST /v2/systemone` (`sarvam-prism`) | Single text-only scoring call returning calibrated probabilities across 4 categories + a 1–5 impulse score ([prism.ts](src/lib/sarvam/prism.ts)) |
-| **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`, `reasoning_effort: "none"`) | Generates a punchy 2-sentence verdict in the user's chosen language and persona ([verdict.ts](src/lib/sarvam/verdict.ts)) |
-| **Bulbul v4 Flash** | `POST /text-to-speech` (`bulbul:v4-flash`, MP3) | Speaks the capped (`<= 250` chars) verdict aloud across all 10 Indian languages and Indian English ([bulbul.ts](src/lib/sarvam/bulbul.ts)) |
+| **Sarvam 105B** | `POST /v2/chat/completions` (`sarvam-105b`, `reasoning_effort: "none"`) | Generates punchy 2-sentence verdicts ([verdict.ts](src/lib/sarvam/verdict.ts)) and conversational **Talk to Bouncer Live** replies (`/api/live-call`) |
+| **Bulbul v4 Flash** | `POST /text-to-speech` (`bulbul:v4-flash`, MP3) | Speaks capped (`<= 250` chars) verdicts and live-call replies across all 10 Indian languages and Indian English ([bulbul.ts](src/lib/sarvam/bulbul.ts)) |
 | **Mayura / Sarvam Translate** | `POST /translate` (`mayura:v1`, `modern-colloquial`) | Auto-translates typed non-English pitches before Prism scoring and powers on-demand verdict translation ([mayura.ts](src/lib/sarvam/mayura.ts), `/api/translate`) |
 | **Token Factory** | `POST /v2/chat/completions` (`glm5.3-flash`, fallback `gemma4`) | Generates 3 India-grounded cheaper alternatives with ₹ savings and Swiggy/Amazon/Flipkart search links ([tokenFactory.ts](src/lib/sarvam/tokenFactory.ts), `/api/alternatives`) |
 | **Content Studio (Instant Voice Cloning)** | `POST /voices/create` & `POST /voices/clone` | Optional 10–15s custom voice clone with noise removal and playback of verdicts in the user's saved voice, falling back cleanly to Bulbul v4 Flash ([voiceClone.ts](src/lib/sarvam/voiceClone.ts), `/api/voice-clone/*`) |
@@ -63,7 +63,8 @@ All 10 Indian languages are selectable directly in the UI for verdicts, translat
 - **Saved Vault & 48-Hour Cooldown Jar:** Track avoided purchases in browser `localStorage` with a **Personal Savings Goal** progress bar (presets + custom ₹ target), Nifty 50 SIP (12% p.a., 10 yrs) projection, **Copy My Save** summary, and a collapsible **48-Hour Cooldown Jar** with live countdowns and one-click move to Vault.
 - **Money Playbook & Custom Themes:** Built-in modal with 5 Smart Saving Rules and an **Hours-of-Work Calculator**, plus **Light/Dark mode** and **4 accent themes** (*Mint Vault*, *Saffron Chai*, *Royal Indigo*, *Rose Berry*).
 - **Savings Receipt PNG:** Downloadable **"I Walked Away!"** thermal receipt rendered on HTML5 Canvas featuring the verdict quote and 10-year Nifty 50 SIP projection.
-- **Live "Real-Life Cost" Preview:** Instant strip shown while typing a price with hours of work, 10-year SIP value, and Indian everyday equivalents.
+- **Live "Real-Life Cost" Preview:** Instant strip shown while typing a price with hours of work (synced with Money Playbook salary), 10-year SIP value, and Indian everyday equivalents.
+- **Talk to Bouncer Live:** Real-time, hands-free two-way AI voice call with **Friend** / **Desi Parent** persona toggle, live `MM:SS` call timer, `16`-message conversation memory, `45s` turns with echo cancellation and smart silence detection (+ `350ms` post-playback buffer), tap-to-interrupt, text fallback, and a `20`-turn cap with a soft pause after turn `12`.
 
 ---
 
@@ -78,6 +79,7 @@ Client UI (React / Next.js)
         ▼
 Next.js API Routes (Node.js runtime, maxDuration = 60)
   ├─ POST /api/evaluate            ─▶ Document AI ─▶ Saaras / Mayura ─▶ Prism ─▶ Sarvam 105B ─▶ Bulbul v4 Flash
+  ├─ POST /api/live-call           ─▶ Saaras ─▶ Sarvam 105B (16-msg history, Friend/Parent) ─▶ Bulbul v4 Flash
   ├─ POST /api/dictate             ─▶ Sarvam Dictate (dictate-v1)
   ├─ POST /api/translate           ─▶ Mayura (mayura:v1) + Bulbul v4 Flash
   ├─ POST /api/transliterate       ─▶ Sarvam Transliterate (to en-IN Roman script)
@@ -92,7 +94,7 @@ Sarvam AI APIs (api-subscription-key stays strictly server-side)
 
 - **Server-Side Key Protection:** `SARVAM_API_KEY` is read exclusively in server-side API routes via `src/lib/sarvam/client.ts` and never exposed to client bundles.
 - **`MOCK_MODE` Toggle:** Setting `MOCK_MODE=true` runs the full UI and API flow with cached mock responses at zero credit cost.
-- **Per-IP Rate Limiting:** In-memory sliding-window cooldown and hourly caps protect live routes (`evaluate`: 10s / 15 hr; `dictate`, `alternatives`, `translate`, `voice-clone-speak`: 3s / 30 hr; `transliterate`: 2s / 40 hr; `voice-clone-create`: 10s / 10 hr).
+- **Per-IP Rate Limiting:** In-memory sliding-window cooldown and hourly caps protect live routes (`evaluate`: 10s / 15 hr; `live-call`: 2s / 40 hr; `dictate`, `alternatives`, `translate`, `voice-clone-speak`: 3s / 30 hr; `transliterate`: 2s / 40 hr; `voice-clone-create`: 10s / 10 hr).
 - **Client-Side Image Compression:** Screenshots are resized via HTML5 `<canvas>` (max `1400px` edge, JPEG quality `0.82`) in [compressImage.ts](src/lib/compressImage.ts) to stay comfortably under Vercel Hobby's `4.5 MB` payload limit.
 - **Vercel Node.js Runtime & Credit Caps:** Heavy routes export `runtime = "nodejs"` and `maxDuration = 60` (`translate` and `transliterate` use `maxDuration = 30`). Both Bulbul v4 Flash and cloned-voice TTS inputs are strictly capped at `250` characters.
 - **Graceful Fallbacks:** Failed OCR falls back to manual input, failed STT falls back to typed pitch, failed cloned-voice synthesis falls back to Bulbul v4 Flash, and failed TTS falls back to browser `speechSynthesis`.

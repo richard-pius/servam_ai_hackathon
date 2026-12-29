@@ -40,10 +40,11 @@ export function CooldownJar({
   onRemove,
 }: CooldownJarProps) {
   const [expanded, setExpanded] = useState(true);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(0);
 
   useEffect(() => {
     if (entries.length === 0) return;
+    setNowMs(Date.now());
     const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
   }, [entries.length]);

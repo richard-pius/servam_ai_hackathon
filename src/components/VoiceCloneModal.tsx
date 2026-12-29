@@ -34,6 +34,7 @@ export function VoiceCloneModal({
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
+  const [recordedDuration, setRecordedDuration] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successNote, setSuccessNote] = useState<string | null>(null);
@@ -141,6 +142,7 @@ export function VoiceCloneModal({
         const recorded = new Blob(chunksRef.current, { type: cleanType });
         if (recorded.size > 0) {
           setAudioBlob(recorded);
+          setRecordedDuration(elapsedRef.current);
         }
         cleanupRecording();
       };
@@ -225,7 +227,10 @@ export function VoiceCloneModal({
   const progressPct = Math.min(100, (secondsElapsed / MAX_CLONE_SECONDS) * 100);
   const remaining = Math.max(0, MAX_CLONE_SECONDS - secondsElapsed);
   const isShortClip =
-    !isRecording && audioBlob !== null && elapsedRef.current > 0 && elapsedRef.current < MIN_CLONE_SECONDS;
+    !isRecording &&
+    audioBlob !== null &&
+    recordedDuration > 0 &&
+    recordedDuration < MIN_CLONE_SECONDS;
 
   return (
     <div

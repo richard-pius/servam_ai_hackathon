@@ -77,7 +77,9 @@ export function checkLiveRateLimit(
                   ? `Please wait ${retryAfterSeconds}s before creating another cloned voice.`
                   : bucket === "voice-clone-speak"
                     ? `Please wait ${retryAfterSeconds}s before replaying with your cloned voice.`
-                    : `Please wait ${retryAfterSeconds}s before checking another cart, or try an example above.`,
+                    : bucket === "live-call"
+                      ? `Please wait ${retryAfterSeconds}s before sending your next live turn.`
+                      : `Please wait ${retryAfterSeconds}s before checking another cart, or try an example above.`,
     };
   }
 
@@ -102,7 +104,9 @@ export function checkLiveRateLimit(
                   ? `You've reached the hourly voice cloning limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
                   : bucket === "voice-clone-speak"
                     ? `You've reached the hourly cloned voice playback limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
-                    : `You've reached the hourly check limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min, or explore an example above.`,
+                    : bucket === "live-call"
+                      ? `You've reached the hourly live call limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min.`
+                      : `You've reached the hourly check limit (${hourlyLimit}/hr). Try again in ~${waitMinutes} min, or explore an example above.`,
     };
   }
 

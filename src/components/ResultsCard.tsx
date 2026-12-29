@@ -310,6 +310,7 @@ export function ResultsCard({
     mimeType: string,
     note?: string
   ) => {
+    stopPlayback();
     const audio = new Audio(`data:${mimeType};base64,${base64}`);
     audioRef.current = audio;
     setIsSpeaking(true);

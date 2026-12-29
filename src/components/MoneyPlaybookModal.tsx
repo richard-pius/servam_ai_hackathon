@@ -38,6 +38,7 @@ const SAVING_RULES = [
 ] as const;
 
 const WORK_HOURS_PER_MONTH = 176; // 22 working days × 8 hours
+const SALARY_STORAGE_KEY = "impulse_bouncer_salary_v1";
 
 export function MoneyPlaybookModal({
   open,
@@ -45,8 +46,36 @@ export function MoneyPlaybookModal({
   initialItemPrice = "",
 }: MoneyPlaybookModalProps) {
   const [tab, setTab] = useState<"rules" | "calculator">("rules");
-  const [salary, setSalary] = useState("60000");
+  const [salary, setSalary] = useState("50000");
+  const [salaryReady, setSalaryReady] = useState(false);
   const [itemPrice, setItemPrice] = useState("2499");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SALARY_STORAGE_KEY);
+      if (saved) {
+        const parsed = Number(saved);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          setSalary(String(Math.round(parsed)));
+        }
+      }
+    } catch {
+      // Ignore storage access errors.
+    } finally {
+      setSalaryReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!salaryReady) return;
+    const parsed = Number(salary);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    try {
+      window.localStorage.setItem(SALARY_STORAGE_KEY, String(Math.round(parsed)));
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }, [salary, salaryReady]);
 
   useEffect(() => {
     if (!open) return;

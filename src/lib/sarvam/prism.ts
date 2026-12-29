@@ -1,17 +1,22 @@
 import { PRISM_CATEGORIES, PrismCategory } from "@/lib/types";
 import { SarvamApiError, sarvamFetch } from "./client";
 
+interface PrismScoreAnswer {
+  score?: number | string;
+  value?: number | string;
+  expected_score?: number | string;
+  raw_score?: number | string;
+  legend?: Record<string, string>;
+  probabilities?: Record<string, number>;
+}
+
 interface PrismResponse {
   answers?: {
     category?: {
       choice?: string;
       probabilities?: Record<string, number>;
     };
-    impulse_score?: {
-      score?: number | string;
-      legend?: Record<string, string>;
-      probabilities?: Record<string, number>;
-    };
+    impulse_score?: PrismScoreAnswer;
   };
 }
 
@@ -68,28 +73,46 @@ function normalizeToHundred(
 }
 
 function parseImpulseScore(
-  answer:
-    | {
-        score?: number | string;
-        legend?: Record<string, string>;
-        probabilities?: Record<string, number>;
-      }
-    | undefined
+  answer: PrismScoreAnswer | undefined
 ): 1 | 2 | 3 | 4 | 5 {
-  // Live Sarvam Prism returns score as a numeric expected value on a 0..(N-1) index scale
-  // (e.g., 0 = "1 - Essential Need", 4 = "5 - Pure Impulse").
-  if (typeof answer?.score === "number" && Number.isFinite(answer.score)) {
-    const mapped = Math.round(answer.score + 1);
-    return Math.min(5, Math.max(1, mapped)) as 1 | 2 | 3 | 4 | 5;
-  }
+  // Check primary and alternate numeric score keys (live Prism uses 0..4 index scale).
+  const candidateValues: unknown[] = [
+    answer?.score,
+    answer?.expected_score,
+    answer?.raw_score,
+    answer?.value,
+  ];
 
-  if (typeof answer?.score === "string") {
-    const match = answer.score.match(/([1-5])/);
-    if (match) {
-      return Number(match[1]) as 1 | 2 | 3 | 4 | 5;
+  for (const raw of candidateValues) {
+    if (typeof raw === "number" && Number.isFinite(raw)) {
+      const mapped = Math.round(raw + 1);
+      return Math.min(5, Math.max(1, mapped)) as 1 | 2 | 3 | 4 | 5;
     }
-    const idx = SCORE_LEVELS.findIndex((label) => label === answer.score);
-    if (idx >= 0) return (idx + 1) as 1 | 2 | 3 | 4 | 5;
+
+    if (typeof raw === "string") {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+
+      // Exact label match first (e.g., "4 - Likely Impulse").
+      const labelIdx = SCORE_LEVELS.findIndex((label) => label === trimmed);
+      if (labelIdx >= 0) return (labelIdx + 1) as 1 | 2 | 3 | 4 | 5;
+
+      // Pure numeric string (int or float, e.g., "2.5" or "0.5") — parse BEFORE regex
+      // so decimal digits like ".5" are never mistaken for score 5.
+      if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) {
+        const numeric = Number(trimmed);
+        if (Number.isFinite(numeric)) {
+          const mapped = Math.round(numeric + 1);
+          return Math.min(5, Math.max(1, mapped)) as 1 | 2 | 3 | 4 | 5;
+        }
+      }
+
+      // Leading level label like "4 - Likely Impulse" or "Score: 2".
+      const leadingMatch = trimmed.match(/^(?:score\s*[:=-]?\s*)?([1-5])(?:\s*[-:\/]|\b)/i);
+      if (leadingMatch) {
+        return Number(leadingMatch[1]) as 1 | 2 | 3 | 4 | 5;
+      }
+    }
   }
 
   if (answer?.probabilities) {
@@ -116,6 +139,10 @@ function parseImpulseScore(
     }
   }
 
+  console.warn(
+    "[Sarvam Prism] Could not parse impulse_score from response; falling back to 3.",
+    { received: answer }
+  );
   return 3;
 }
 
